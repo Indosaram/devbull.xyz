@@ -1,42 +1,42 @@
-import ListLayout from '@/layouts/ListLayoutWithTags'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
+import ListLayoutWithTags from '@/layouts/ListLayoutWithTags'
 import { allBlogs } from 'contentlayer/generated'
+import { getEnglishEssays, getTagCounts } from '@/lib/posts'
 import { notFound } from 'next/navigation'
 
-const POSTS_PER_PAGE = 5
+const POSTS_PER_PAGE = 12
 
 export const generateStaticParams = async () => {
-  const totalPages = Math.ceil(allBlogs.length / POSTS_PER_PAGE)
-  const paths = Array.from({ length: totalPages }, (_, i) => ({ page: (i + 1).toString() }))
-
-  return paths
+  const posts = getEnglishEssays(allBlogs)
+  const totalPages = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE))
+  return Array.from({ length: totalPages }, (_, i) => ({ page: (i + 1).toString() }))
 }
 
 export default async function Page(props: { params: Promise<{ page: string }> }) {
   const params = await props.params
-  const posts = allCoreContent(sortPosts(allBlogs))
-  const pageNumber = parseInt(params.page as string)
-  const totalPages = Math.ceil(posts.length / POSTS_PER_PAGE)
+  const posts = getEnglishEssays(allBlogs)
+  const tagMap = getTagCounts(posts)
+  const tagCountsOverride = Object.fromEntries(Object.entries(tagMap).map(([k, v]) => [k, v.count]))
+  const pageNumber = parseInt(params.page as string, 10)
+  const totalPages = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE))
 
-  // Return 404 for invalid page numbers or empty pages
-  if (pageNumber <= 0 || pageNumber > totalPages || isNaN(pageNumber)) {
+  if (pageNumber <= 0 || pageNumber > totalPages || Number.isNaN(pageNumber)) {
     return notFound()
   }
+
   const initialDisplayPosts = posts.slice(
     POSTS_PER_PAGE * (pageNumber - 1),
     POSTS_PER_PAGE * pageNumber
   )
-  const pagination = {
-    currentPage: pageNumber,
-    totalPages: totalPages,
-  }
 
   return (
-    <ListLayout
-      posts={posts}
+    <ListLayoutWithTags
       initialDisplayPosts={initialDisplayPosts}
-      pagination={pagination}
-      title="All Posts"
+      pagination={{ currentPage: pageNumber, totalPages }}
+      title="English Essays"
+      subtitle="Empirical systems benchmarks, Rust/PyO3 internals, and LLM harness cost analyses."
+      basePath="blog"
+      activeTab="en"
+      tagCountsOverride={tagCountsOverride}
     />
   )
 }

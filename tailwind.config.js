@@ -4,23 +4,27 @@
 module.exports = {
   theme: {
     extend: {
-      typography: ({ theme }) => ({
+      typography: () => ({
         DEFAULT: {
           css: {
+            color: 'var(--ink-secondary)',
             a: {
-              color: theme('--color-primary-500'),
+              color: 'var(--accent-primary)',
               '&:hover': {
-                color: theme('--color-primary-600'),
+                color: 'var(--accent-primary-hover)',
               },
-              code: { color: theme('--color-primary-400') },
+              code: { color: 'var(--accent-primary)' },
             },
-            'h1,h2': {
+            'h1,h2,h3,h4': {
+              color: 'var(--ink-primary)',
               fontWeight: '700',
-              letterSpacing: theme('--tracking-tight'),
-              marginTop: theme('--spacing-8'),
+              letterSpacing: '-0.025em',
             },
-            h3: {
-              fontWeight: '600',
+            blockquote: {
+              borderLeftWidth: '1px',
+              borderLeftColor: 'var(--border-strong)',
+              fontStyle: 'normal',
+              color: 'var(--ink-secondary)',
             },
             'code::before': {
               content: '""',
@@ -29,27 +33,37 @@ module.exports = {
               content: '""',
             },
             code: {
-              color: theme('--color-indigo-500'),
+              color: 'var(--ink-primary)',
             },
           },
         },
         invert: {
           css: {
+            color: 'var(--ink-secondary)',
             a: {
-              color: theme('--color-pink-500'),
+              color: 'var(--accent-primary)',
               '&:hover': {
-                color: theme('--color-primary-400'),
+                color: 'var(--accent-primary-hover)',
               },
-              code: { color: theme('--color-primary-400') },
+              code: { color: 'var(--accent-primary)' },
             },
             'h1,h2,h3,h4,h5,h6': {
-              color: theme('--color-gray-100'),
+              color: 'var(--ink-primary)',
+            },
+            blockquote: {
+              borderLeftWidth: '1px',
+              borderLeftColor: 'var(--border-strong)',
+              fontStyle: 'normal',
+              color: 'var(--ink-secondary)',
             },
             'code::before': {
               content: '""',
             },
             'code::after': {
               content: '""',
+            },
+            code: {
+              color: 'var(--ink-primary)',
             },
           },
         },

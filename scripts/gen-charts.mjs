@@ -8,10 +8,11 @@
 //   - Every figure has a Korean (`id`) and English (`idEn`) variant.
 import { writeFileSync } from 'node:fs'
 
-const ACCENT = '#db2777'
-const ACCENT_SOFT = '#f9a8d4'
-const ACCENT_DEEP = '#9d174d'
-const NEUTRAL = '#94a3b8'
+const ACCENT = '#c2410c'
+const ACCENT_SOFT = '#fdba74'
+const ACCENT_DEEP = '#7c2d12'
+const TEAL = '#0d6e66'
+const NEUTRAL = '#64748b'
 
 const FONT = "'Space Grotesk',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif"
 
@@ -431,6 +432,241 @@ const EN = {
     'Token multiplier vs Python. Java 0.85 to 1.34, Rust 1.07 to 1.57, OCaml 1.44 to 1.69',
 }
 
+// ----------------------------------------------------------- 8. logxideOverview
+// Sink-verified LogXide v0.4.0 vs Python stdlib on CPython 3.15.2t (records/sec).
+function chartLogxideOverview() {
+  const H = 248
+  const rows = [
+    {
+      label: '1T Literal msg',
+      sub: 'logger.info("hello")',
+      lx: 1522046,
+      std: 126431,
+      mult: '12.0x',
+      color: ACCENT,
+    },
+    {
+      label: '1T %-formatted',
+      sub: 'user %s action %s id=%d',
+      lx: 1061905,
+      std: 119890,
+      mult: '8.9x',
+      color: ACCENT,
+    },
+    {
+      label: '2T Free-Threaded',
+      sub: '3.15.2t No-GIL · 2 FileHandlers',
+      lx: 1374814,
+      std: 163538,
+      mult: '8.4x',
+      color: TEAL,
+    },
+  ]
+  const x0 = 206
+  const maxW = 398
+  const maxVal = 1600000
+  let body = ''
+  body += t(
+    0,
+    18,
+    'LogXide v0.4.0 vs Python stdlib — CPython 3.15.2t (sink-verified median, rec/s)',
+    {
+      size: 13,
+      weight: 700,
+    }
+  )
+  rows.forEach((row, i) => {
+    const y = 46 + i * 62
+    const wLx = (row.lx / maxVal) * maxW
+    const wStd = (row.std / maxVal) * maxW
+    body += t(0, y + 14, row.label, { size: 12.5, weight: 700 })
+    body += t(0, y + 31, row.sub, { size: 10.5, opacity: 0.65 })
+    body += r(x0, y + 2, wLx, 18, { fill: row.color, rx: 2 })
+    body += t(x0 + wLx + 8, y + 15, `${(row.lx / 1e6).toFixed(2)}M/s  (${row.mult})`, {
+      size: 12,
+      weight: 700,
+      fill: row.color,
+    })
+    body += r(x0, y + 24, wStd, 14, { fill: NEUTRAL, opacity: 0.45, rx: 2 })
+    body += t(x0 + wStd + 8, y + 35, `stdlib ${Math.round(row.std / 1000)}K/s`, {
+      size: 11,
+      opacity: 0.72,
+    })
+  })
+  body += ln(x0, 38, x0, 222, { opacity: 0.2 })
+  body += t(
+    0,
+    240,
+    '80,000 sink-verified records/run · 5-run median after warmup · 2-core Xeon Platinum 8481C · LTO fat',
+    { size: 10.5, opacity: 0.6 }
+  )
+  return svg(
+    H,
+    'LogXide v0.4.0 vs Python stdlib throughput on CPython 3.15.2t: 1.52M vs 126K literal, 1.06M vs 120K 1T percent-args, 1.37M vs 164K 2T free-threaded',
+    body
+  )
+}
+
+// ----------------------------------------------------------- 9. logxide315t
+// Before vs After P1-3 (pure-Rust %-formatting) on 2-thread independent FileHandlers.
+function chartLogxide315t() {
+  const H = 264
+  const groups = [
+    {
+      runtime: 'CPython 3.12.16 (GIL)',
+      before: 276727,
+      after: 495809,
+      std: 89436,
+      gain: '+79.2%',
+      barColor: ACCENT,
+    },
+    {
+      runtime: 'CPython 3.15.2 (GIL)',
+      runtimeSub: 'standard GIL build',
+      before: 243455,
+      after: 516314,
+      std: 98336,
+      gain: '+112.1%',
+      barColor: ACCENT,
+    },
+    {
+      runtime: 'CPython 3.15.2t (No-GIL)',
+      runtimeSub: 'free-threaded · gil_used = false',
+      before: 516792,
+      after: 1374814,
+      std: 163538,
+      gain: '+166.0% · 8.41x stdlib',
+      barColor: TEAL,
+    },
+  ]
+  const x0 = 204
+  const maxW = 365
+  const maxVal = 1450000
+  let body = ''
+  body += t(
+    0,
+    18,
+    '2-Thread %-Formatted FileHandler Throughput — Before vs After Killing Python str.__mod__ Re-entry',
+    { size: 12.5, weight: 700 }
+  )
+  groups.forEach((g, i) => {
+    const y = 44 + i * 68
+    const wAfter = (g.after / maxVal) * maxW
+    const wBefore = (g.before / maxVal) * maxW
+    const wStd = (g.std / maxVal) * maxW
+    body += t(0, y + 15, g.runtime, { size: 12, weight: 700 })
+    if (g.runtimeSub) body += t(0, y + 31, g.runtimeSub, { size: 10.5, opacity: 0.65 })
+    // After P1-3
+    body += r(x0, y + 2, wAfter, 16, { fill: g.barColor, rx: 2 })
+    body += t(x0 + wAfter + 8, y + 14, `v0.4.0  ${g.after.toLocaleString('en-US')}/s (${g.gain})`, {
+      size: 11.5,
+      weight: 700,
+      fill: g.barColor,
+    })
+    // Before P1-3 (v0.3 / str.__mod__)
+    body += r(x0, y + 21, wBefore, 13, { fill: NEUTRAL, opacity: 0.65, rx: 2 })
+    body += t(x0 + wBefore + 8, y + 31, `str.__mod__  ${Math.round(g.before / 1000)}K/s`, {
+      size: 10.5,
+      opacity: 0.78,
+    })
+    // stdlib
+    body += r(x0, y + 37, wStd, 10, { fill: NEUTRAL, opacity: 0.3, rx: 2 })
+    body += t(x0 + wStd + 8, y + 46, `stdlib ${Math.round(g.std / 1000)}K/s`, {
+      size: 10,
+      opacity: 0.6,
+    })
+  })
+  body += ln(x0, 38, x0, 238, { opacity: 0.2 })
+  body += t(
+    0,
+    256,
+    '2 concurrent Python threads -> independent FileHandlers · 80,000 sink-verified records · 5-run median',
+    { size: 10.5, opacity: 0.6 }
+  )
+  return svg(
+    H,
+    '2-thread percent-formatted FileHandler throughput before and after P1-3 pure-Rust formatting: CPython 3.15.2t jumps from 516,792 to 1,374,814 records per second (+166 percent, 8.41x stdlib)',
+    body
+  )
+}
+
+// ----------------------------------------------------------- 10. logxidePipeline
+// Hot-path execution flow: v0.3 str.__mod__ re-entry vs v0.4.0 pure-Rust FMT_SCRATCH.
+function chartLogxidePipeline() {
+  const H = 196
+  let body = ''
+  body += t(0, 18, 'Hot-Path Architecture: Eliminating CPython Re-entry in LogXide v0.4.0', {
+    size: 12.5,
+    weight: 700,
+  })
+
+  // Row 1: Old path
+  body += t(0, 48, 'Before (str.__mod__ re-entry — stalls at 517K rec/s on 2T 3.15t)', {
+    size: 11,
+    weight: 600,
+    opacity: 0.75,
+  })
+  const row1 = [
+    [0, 148, 'logger.info(msg, a, b)', NEUTRAL, 0.18],
+    [168, 152, 'PyCell borrow + serde', NEUTRAL, 0.18],
+    [340, 198, 'Python::attach + str.__mod__', ACCENT, 0.22],
+    [558, 162, 'BufWriter File Sink', NEUTRAL, 0.18],
+  ]
+  row1.forEach(([x, w, label, col, op], idx) => {
+    body += r(x, 58, w, 34, { fill: col, opacity: op, rx: 4 })
+    body += t(x + w / 2, 79, label, {
+      size: 11,
+      weight: idx === 2 ? 700 : 500,
+      anchor: 'middle',
+      fill: idx === 2 ? ACCENT : 'currentColor',
+    })
+    if (idx < row1.length - 1) {
+      body += ln(x + w + 3, 75, x + w + 17, 75, { opacity: 0.45, width: 1.5 })
+    }
+  })
+
+  // Row 2: v0.4.0 path
+  body += t(
+    0,
+    118,
+    'v0.4.0 Pure-Rust Fast Path (0 GIL / CPython re-entries — 1,374,814 rec/s on 2T 3.15t)',
+    {
+      size: 11,
+      weight: 700,
+      fill: TEAL,
+    }
+  )
+  const row2 = [
+    [0, 162, '#[pyclass(frozen)] + AtomicU8', TEAL, 0.18],
+    [182, 174, 'serde Value / frozendict', TEAL, 0.18],
+    [376, 186, 'FMT_SCRATCH + itoa (%s/%d)', TEAL, 0.26],
+    [582, 138, 'Native Rust Sink', TEAL, 0.18],
+  ]
+  row2.forEach(([x, w, label, col, op], idx) => {
+    body += r(x, 128, w, 36, { fill: col, opacity: op, rx: 4 })
+    body += t(x + w / 2, 150, label, {
+      size: 11,
+      weight: 700,
+      anchor: 'middle',
+      fill: idx === 2 ? TEAL : 'currentColor',
+    })
+    if (idx < row2.length - 1) {
+      body += ln(x + w + 3, 146, x + w + 17, 146, { stroke: TEAL, opacity: 0.7, width: 1.5 })
+    }
+  })
+  body += t(
+    0,
+    185,
+    'Fallback contract: unsupported %r / float / custom __str__ truncates FMT_SCRATCH and delegates to Python str.__mod__.',
+    { size: 10.5, opacity: 0.65 }
+  )
+  return svg(
+    H,
+    'Architecture comparison showing LogXide v0.4.0 replacing Python::attach and str.__mod__ re-entry with frozen pyclass, AtomicU8 level check, and thread-local FMT_SCRATCH + itoa formatting',
+    body
+  )
+}
+
 const out = {
   cost: chartCost(KO),
   perTurn: chartPerTurn(KO),
@@ -446,6 +682,12 @@ const out = {
   paradoxEn: chartParadox(EN),
   langEn: chartLang(EN),
   langmultEn: chartLangmult(EN),
+  logxideOverview: chartLogxideOverview(),
+  logxideOverviewEn: chartLogxideOverview(),
+  logxide315t: chartLogxide315t(),
+  logxide315tEn: chartLogxide315t(),
+  logxidePipeline: chartLogxidePipeline(),
+  logxidePipelineEn: chartLogxidePipeline(),
 }
 
 writeFileSync('components/charts/svg-data.json', JSON.stringify(out, null, 2) + '\n')

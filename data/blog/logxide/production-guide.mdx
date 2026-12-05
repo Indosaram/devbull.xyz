@@ -1,25 +1,29 @@
 ---
 title: "Building the Fastest Python Logger in Rust — Part 1: Production Guide"
-date: 2026-04-07
-tags: [python, logging, rust, sentry, opentelemetry, flask, django, fastapi]
-summary: "Why I built LogXide and how one import gives Flask, Django, and FastAPI zero-config Sentry and OTLP logging."
+date: '2026-04-07'
+lastmod: '2026-12-04'
+lang: en
+tags: [Python, Rust, Logging, PyO3, Sentry, OpenTelemetry, FastAPI]
+description: "Why I built LogXide in Rust, how one import hooks Flask, Django, and FastAPI into Sentry SDK 3.x and OTLP, and where a Rust-backed stdlib replacement helps — or breaks."
+summary: "Why I built LogXide in Rust: one import gives Flask, Django, and FastAPI native background I/O, automatic Sentry SDK 1.x–3.x breadcrumbs and events, built-in OTLP shipping, and 8.4x–12.0x stdlib throughput up to free-threaded Python 3.15t."
 images: ["/static/images/logxide/blog-part1-cover.png"]
 authors: ['default']
+firstHand:
+  type: measurement
+  evidence: "Throughput figures are 5-run sink-verified medians (80,000 flushed records per run after warmup) on CPython 3.12.16, 3.15.2, and free-threaded 3.15.2t built with LTO fat."
 ---
 
-<TOCInline toc={props.toc} asDisclosure />
+<LogxideSeriesNav current={1} />
 
-![Part 1 cover](/static/images/logxide/blog-part1-cover.png)
+Last spring I was wiring Sentry into yet another FastAPI service. I had done this fourteen times before, so I thought I knew the drill: install `sentry-sdk`, configure the logging integration, tune the event level so `WARNING` becomes an issue while `INFO` stays a breadcrumb, align the JSON formatter, and debug why request context disappeared across worker threads.
 
-Last month I was setting up Sentry for a FastAPI project. I'd done this fourteen times before, so I thought I knew the drill. Install sentry-sdk. Configure the SentryHandler. Set the right level so WARNING becomes events but INFO becomes breadcrumbs. Tweak the formatter. Debug why context isn't showing up.
+Forty minutes later I had three extra packages installed, a 25-line logging config, and breadcrumbs that still refused to show up. Looking at that file, I had a very simple thought: *this should take thirty seconds*.
 
-Forty minutes later I had three packages installed, a 25-line config file, and Sentry breadcrumbs that still refused to appear. I stared at my screen and thought: this is stupid. This should take thirty seconds.
-
-That's why I built LogXide. It's a drop-in replacement for Python's stdlib logging, written in Rust. Same API. Same `getLogger`, same format strings. But 2.7x faster, and Sentry and OTLP just work. No handlers to configure. No JSON files to juggle.
+That frustration became **[LogXide](https://github.com/Indosaram/logxide)** — a stdlib-compatible Python logging runtime written in Rust on top of PyO3. You keep `logging.getLogger`, `basicConfig`, `dictConfig`, and standard `%`-format strings, while formatting and sink I/O move onto native Rust threads. As of **v0.4.0**, LogXide runs **8.4x to 12.0x faster** than CPython's `logging` module on sink-verified workloads, ships prebuilt wheels for **Python 3.12 through 3.15 and free-threaded `3.15t` (`gil_used = false`)**, and includes zero-config Sentry (1.x–3.x) and OTLP exporters out of the box.
 
 ## The One-Line Migration
 
-Here's where I save you 45 minutes:
+Here is the entire change in application entrypoints:
 
 ```python
 # Before
@@ -29,13 +33,13 @@ import logging
 from logxide import logging
 ```
 
-That's it. Everything else stays identical. `logging.getLogger` works. `basicConfig` works. Every library that uses stdlib logging automatically gets the speed boost and observability features.
+Everything downstream stays familiar: `logging.getLogger(__name__)`, `logging.basicConfig(...)`, level hierarchy, and standard `%s` / `%d` formatting arguments.
 
-Behind the scenes, LogXide replaces `sys.modules["logging"]` with itself. Yeah, I know. It's aggressive. Every subsequent `import logging` in your codebase, your dependencies, Django's internals, gets the LogXide version. It works though.
+Under the hood, importing `from logxide import logging` installs LogXide into `sys.modules["logging"]`. That design is deliberately opinionated: subsequent `import logging` statements inside third-party libraries — SQLAlchemy, Uvicorn, Gunicorn, Django internals — automatically route through LogXide's Rust pipeline without per-library adapter glue.
 
-## Flask: The Easy One
+## Flask: Five Minutes and Done
 
-Flask was the framework I tested first because I knew it would be easy. Flask's `app.logger` is just a thin wrapper around stdlib logging. LogXide intercepts it automatically.
+Flask's `app.logger` wraps `logging.getLogger(app.import_name)`. Importing LogXide before creating the Flask app routes both application logs and SQLAlchemy engine logs through Rust:
 
 ```python
 from flask import Flask
@@ -48,23 +52,21 @@ app = Flask(__name__)
 
 @app.route("/")
 def index():
-    logger.info("Request received")
+    logger.info("Request received user_id=%d", 42)
     return {"status": "ok"}
 ```
 
-SQLAlchemy queries log through LogXide too. Just set the level:
+Need SQL query visibility during local debugging?
 
 ```python
 logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO)
 ```
 
-No extensions to install. No `init_app` calls. I spent maybe five minutes on Flask support and it just worked.
+No Flask extension, no `init_app` ceremony.
 
-## Django: The LOGGING Dict from Hell
+## Django: Taming the `LOGGING` Dict
 
-Django's `LOGGING` dictionary is a crime against readability. Twelve levels of nesting to say "print to stdout." I've seen 80-line LOGGING configs that nobody on the team dares touch. Everyone just copies the same StackOverflow answer and hopes it works.
-
-LogXide works with Django's dictConfig because it patches the handler registry. When Django tries to create a `logging.StreamHandler`, it gets LogXide's version instead.
+Django projects accumulate 80-line `LOGGING` dictionaries that nobody on the team wants to touch. LogXide hooks `dictConfig` handler resolution so standard `logging.StreamHandler`, `FileHandler`, and `RotatingFileHandler` declarations instantiate Rust-native handlers:
 
 ```python
 # settings.py
@@ -85,17 +87,15 @@ LOGGING = {
 }
 ```
 
-All the Django loggers work. `django.request`. `django.db`. Your app logs. They all get the performance boost and observability features. You can keep your LOGGING dict minimal because LogXide handles the hard stuff.
+`django.request`, `django.db.backends`, and your own app loggers flow through the same background pipeline.
 
-## FastAPI: Where Logging Goes to Die
+## FastAPI & Uvicorn: Import Order Matters
 
-FastAPI with Uvicorn is where things usually get messy. Uvicorn has its own logging setup. Access logs go one place, error logs another. You end up with two logging systems fighting each other, and half your logs missing.
-
-I spent way too long on this. Uvicorn configures loggers at startup, before your code runs. The trick is making sure LogXide is imported before Uvicorn starts logging.
+Uvicorn configures `uvicorn.error` and `uvicorn.access` early during startup. If you import `logxide` *after* Uvicorn initializes its handlers, you end up with split formatting. Put `from logxide import logging` at the very top of your entrypoint:
 
 ```python
+from logxide import logging  # Must precede FastAPI / Uvicorn startup
 from fastapi import FastAPI
-from logxide import logging  # This MUST be first
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("myapp")
@@ -105,22 +105,18 @@ app = FastAPI()
 @app.get("/")
 async def root():
     logger.info("Root endpoint accessed")
-    return {"message": "Hello"}
+    return {"message": "ok"}
 
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
-The `uvicorn.error` and `uvicorn.access` loggers get intercepted. Your app logs and Uvicorn's logs flow through the same pipeline. No more missing logs. No more double-formatting.
+Both Uvicorn's access stream and your async route handlers now emit through one unified sink.
 
-## Sentry: The Feature That Made Me Build This
+## Sentry SDK 1.x–3.x: Zero Handler Boilerplate
 
-This is why LogXide exists.
-
-Normally, adding Sentry logging means configuring a SentryHandler. Setting event levels. Figuring out breadcrumbs. Maintaining yet another config file. Every project I worked on had slightly different Sentry logging setup, and nobody remembered why.
-
-LogXide does it automatically:
+Sentry was the original reason I started the project:
 
 ```python
 import sentry_sdk
@@ -129,84 +125,75 @@ sentry_sdk.init(dsn="https://your-dsn@sentry.io/123")
 from logxide import logging
 
 logger = logging.getLogger(__name__)
-logger.error("Payment failed for user 42")  # → automatically sent to Sentry
-logger.info("User logged in")               # → added as Sentry breadcrumb
+logger.info("Checkout started for cart %d", 981)     # -> Sentry breadcrumb
+logger.error("Payment gateway timeout order=%d", 981) # -> Sentry event + stack
 ```
 
-LogXide checks for sentry_sdk at import time. It looks for `Hub.current.client`. If it finds it, the integration configures itself.
+In **v0.4.0**, LogXide's `sentry_integration` probes `sentry_sdk.is_initialized()` and isolated scopes via `sentry_sdk.new_scope()` (with automatic fallback to legacy `Hub` / `push_scope` APIs on older deployments), so it works cleanly across **Sentry SDK 1.x, 2.x, and 3.x** (where `Hub` was removed):
 
-Here's what happens:
+- `WARNING` and above forward as structured Sentry events
+- `INFO` and `DEBUG` attach as chronological breadcrumbs
+- Zero `SentryHandler` or `logging.yml` wiring
 
-- `WARNING` and above become Sentry events with full stack traces
-- `INFO` and below become breadcrumbs for context
-- No SentryHandler to configure
-- No logging.yml changes
-- Zero lines of Sentry logging config
-
-Install with Sentry support:
+Install with the optional extra:
 
 ```bash
-pip install logxide[sentry]
+pip install "logxide[sentry]"
 ```
 
-The first time I saw this work, I felt actual relief. No more copy-pasting Sentry config from old projects. No more "why aren't my breadcrumbs showing up" debugging sessions. It just works.
+## Built-In OTLP Log Shipping
 
-## OTLP: Oh, and This Too
-
-Want to ship logs to Grafana Loki, Datadog, Honeycomb, or any OTLP-compatible backend?
+To ship structured logs straight to Grafana Loki, Datadog, Honeycomb, or an OpenTelemetry Collector without pulling the heavy Python OpenTelemetry SDK into every worker process:
 
 ```python
 from logxide import OTLPHandler, logging
 
 handler = OTLPHandler(
     url="http://localhost:4318/v1/logs",
-    service_name="my-api"
+    service_name="billing-api",
 )
 
-logger = logging.getLogger("myapp")
+logger = logging.getLogger("billing")
 logger.addHandler(handler)
-logger.info("This goes to your OTLP backend")
+logger.info("Invoice %d settled", 10492)
 ```
 
-The OTLP exporter is built in Rust. No external dependencies. It exports HTTP/protobuf to your OTLP endpoint.
+`OTLPHandler` serializes `opentelemetry-proto` payloads and flushes batches on a background Rust thread. Sentry and OTLP compose cleanly on the same logger.
 
-Sentry and OTLP work together. An error can trigger a Sentry event and ship to your OTLP backend simultaneously. They don't conflict.
+## Sink-Verified Performance (v0.4.0)
 
-## Performance
+Early versions of LogXide (`v0.1`–`v0.2`) ran ~2.7x faster than stdlib because `%-formatted` calls still re-entered Python's `str.__mod__` under the GIL. In **v0.4.0**, after moving `PyLogger` to `#[pyclass(frozen)]` and adding a pure-Rust `%s`/`%d` scratchpad formatter (`try_write_percent_args_rust`), sink-verified throughput jumped across every CPython build — especially free-threaded **Python 3.15t**:
 
-LogXide is 2.7x faster than stdlib logging:
+<figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+  <Chart id="logxideOverview" lang="en" />
+  <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+    Sink-verified throughput on CPython 3.15.2t (80,000 flushed records per run, 5-run median).
+  </figcaption>
+</figure>
 
-| Scenario | LogXide | stdlib | Speedup |
-|----------|---------|--------|---------|
-| Simple msg | 446K ops/s | 157K ops/s | **2.8x** |
-| Structured | 412K ops/s | 154K ops/s | **2.7x** |
-| Error | 426K ops/s | 155K ops/s | **2.7x** |
+| Workload (CPython 3.15.2t) | LogXide v0.4.0 | Python `stdlib` | Speedup |
+| --- | --- | --- | --- |
+| 1T Literal (`logger.info("hello")`) | **1,522,046 rec/s** | 126,431 rec/s | **12.0x** |
+| 1T `%`-Args (`"user %s action %s id=%d"`) | **1,061,905 rec/s** | 119,890 rec/s | **8.9x** |
+| 2T Free-Threaded `%`-Args (2 `FileHandler`s) | **1,374,814 rec/s** | 163,538 rec/s | **8.4x** |
 
-It's also 20% faster than Microsoft's picologging, which is written in C. Picologging exists and is good. LogXide is just a bit faster, and has Sentry/OTLP built in.
+Full benchmark scripts and hardware notes live in [`docs/benchmarks.md`](https://github.com/Indosaram/logxide/blob/main/docs/benchmarks.md).
 
-Full benchmarks with methodology are [on GitHub](https://github.com/Indosaram/logxide/blob/main/docs/benchmarks.md).
+## Honest Trade-offs: Near-Drop-In, Not Magic
 
-## Where It Breaks
+Calling any native extension a 100% drop-in replacement for a 30-year-old Python module is a trap. Here are the real boundaries you should know before adopting LogXide in production:
 
-I need to be honest with you. LogXide isn't perfect.
+1. **No subclassing `Logger` or `LogRecord`**: Both are compiled Rust `#[pyclass]` structs, not pure-Python classes with arbitrary `__dict__` inheritance. If your framework subclasses `logging.Logger` via `setLoggerClass`, keep stdlib `logging` or wrap compositionally.
+2. **Custom Python handlers cross the FFI boundary**: Attaching a pure-Python `logging.Handler` subclass via `addHandler()` works, including `PEP 814` `frozendict` context maps, but records must cross back into Python — trading away the pure-Rust I/O fast path for that handler.
+3. **Pytest `caplog`**: Pytest's built-in `caplog` hooks CPython's internal handler list directly. LogXide ships a dedicated `caplog_logxide` pytest fixture so test assertions stay ergonomic.
 
-You can't subclass `LogRecord` or `Logger`. They're Rust types, not Python classes. If you have custom logging subclasses, you'll need to adapt them. Most people don't do this, but if you do, you'll hit a wall.
-
-Custom Python handlers via `addHandler()` work, but they bypass the Rust pipeline. The logs still flow through, but you lose the speed benefit for that handler.
-
-If you use pytest, the standard `caplog` fixture doesn't capture LogXide logs. I provide `caplog_logxide` as a drop-in replacement.
-
-Not all stdlib logging edge cases are covered. The API surface is huge. I've hit the 99% use case, but if you're doing something exotic with logging, test it first.
-
-## Try It
+## Install & Continue the Series
 
 ```bash
 pip install logxide
 ```
 
-- GitHub: https://github.com/Indosaram/logxide
-- PyPI: https://pypi.org/project/logxide/
+- **Source & Release Notes**: [github.com/Indosaram/logxide](https://github.com/Indosaram/logxide) ([v0.4.0 Release](https://github.com/Indosaram/logxide/releases/tag/v0.4.0) — 43 prebuilt wheels across Linux, macOS, and Windows, including `cp315` and `cp315t`)
+- **PyPI**: [pypi.org/project/logxide](https://pypi.org/project/logxide/)
 
-LogXide has 10 GitHub stars but 5,767 PyPI downloads per month. People use it. They just don't star it. I find that both encouraging and slightly funny.
-
-Part 2 is coming. I'll write about the Rust core, the GIL deadlocks that nearly made me give up, and how I made Python's logging API work from Rust without breaking the world. The deadlocks were bad. Really bad. I almost deleted the repository twice.
+Getting the API compatible was the easy half. In **[Part 2: The Deadlock War Story](/blog/logxide/deadlock-war-story)**, I walk through the silent CI hangs where Rust `Mutex` guards collided with the Python GIL — and in **[Part 3: Free-Threaded Python 3.15t](/blog/logxide/free-threaded-python-315t)**, how disabling the GIL exposed one last hidden CPython re-entry inside `%`-formatting.

@@ -1,130 +1,128 @@
 ---
 title: "Building the Fastest Python Logger in Rust — Part 2: The Deadlock War Story"
-date: 2026-04-14
-tags: [rust, python, pyo3, gil, logging, performance, deadlock]
-summary: "A war story about building LogXide’s Rust core, chasing flaky GIL deadlocks in CI, and fixing five lock-ordering bugs."
+date: '2026-04-14'
+lastmod: '2026-12-04'
+lang: en
+tags: [Rust, Python, PyO3, Concurrency, Logging, Performance, Debugging]
+description: "A postmortem on LogXide's Rust core: chasing flaky exit-124 CI hangs, diagnosing lock inversion between Rust Mutex guards and the Python GIL, and fixing five deadlock sites."
+summary: "The test suite froze at 47 seconds with zero output. Here is how a classic lock-ordering inversion between Rust Mutexes and CPython's GIL hid inside flaky CI runs — and the five clone-and-detach fixes that killed it."
 images: ["/static/images/logxide/blog-part2-cover.png"]
 authors: ['default']
 ---
 
-<TOCInline toc={props.toc} asDisclosure />
+<LogxideSeriesNav current={2} />
 
-![Part 2 cover](/static/images/logxide/blog-part2-cover.png)
+The test suite had been running for 47 seconds when everything stopped. No traceback. No panic. Just a dead terminal.
 
-The test suite had been running for 47 seconds when it stopped. No error. No output. Just... nothing.
+I stared at the prompt. The progress bar was frozen mid-line. I hit `Ctrl+C` — nothing, because CPython wasn't running bytecode to check signal handlers. The process was wedged deep inside native frames, and I had no idea which two locks were staring each other down.
 
-I stared at the terminal. The cursor wasn't blinking. The progress bar had frozen mid-frame. I hit Ctrl+C. Nothing. I hit it again, harder, as if that would help. The process was deadlocked somewhere deep in the call stack, and I had no idea where.
+This was **[LogXide](https://github.com/Indosaram/logxide)**, my Rust-powered logging runtime for Python. In [Part 1](/blog/logxide/production-guide), I covered the happy path: replace `import logging` with `from logxide import logging` and get native background file/HTTP/OTLP sinks plus automatic Sentry integration. On single-threaded microbenchmarks, everything looked great. Then I wired up multi-threaded integration tests, merged to `main`, and watched CI burn.
 
-This was LogXide, my Rust-powered drop-in replacement for Python's logging module. I'd spent weeks making it 2.7x faster than stdlib. The benchmarks were beautiful. Then I merged to main, and everything caught fire.
+## The Architecture Bet
 
-If you haven't read Part 1, it covers what LogXide actually does: you `pip install logxide`, replace `import logging` with `from logxide import logging`, and suddenly your log calls drop from ~6 microseconds to ~2.2 microseconds. Same API, same handlers, same everything — just Rust underneath. It works with Flask, Django, FastAPI, Sentry, OTLP. That's the happy path. This is the story of how I almost never got there.
+To see why LogXide deadlocked, you have to see the bet behind its architecture: *what if the hot path of Python logging never touched the Python interpreter?*
 
----
+When Python calls `logger.info("hello")`, the call enters `PyLogger` (a `#[pyclass]` in `src/py_logger.rs`) wrapping a native Rust `FastLogger`. Handlers implement a pure-Rust trait behind `Arc<dyn Handler + Send + Sync>`, registered globally in `globals.rs` as `HANDLERS: Mutex<Vec<Arc<dyn Handler + Send + Sync>>>`:
 
-To understand why this deadlocked, you need to know how LogXide is structured.
+- **Level filtering** is a single `AtomicU8` load and branch — a disabled `DEBUG` call under `INFO` returns before allocating a struct or touching a lock.
+- **Format strings** like `%(asctime)s - %(name)s - %(levelname)s` compile once into pre-parsed Rust format tokens at initialization time.
+- **Sink I/O** runs in native Rust: buffered file writes use `std::fs`, background HTTP shipping uses `ureq` on dedicated worker threads, and OTLP uses `opentelemetry-proto` + `tonic`/`prost`.
 
-The architecture is basically a bet: what if the entire hot path of Python logging never touched the Python interpreter? `logger.info("Hello")` still looks like Python. But under the hood, the string gets converted to a Rust `String`, packaged into a `LogRecord` (a Rust struct), and processed entirely in native code.
+I didn't build a Python logger accelerated by Rust snippets; I built a Rust logging engine with a Python-compatible surface. That separation is why CPython threads keep running while LogXide flushes to disk or network — and why mixing Rust `Mutex`es with custom Python `Handler` callbacks created a textbook lock-ordering trap.
 
-`PyLogger` is a `#[pyclass]` in `src/py_logger.rs`. It wraps a Rust `FastLogger`. Handlers are Rust traits behind `Arc<dyn Handler + Send + Sync>`. The global registry lives in `globals.rs` as `HANDLERS: Mutex<Vec<Arc<dyn Handler + Send + Sync>>>`. File I/O uses `std::fs`. HTTP shipping uses `reqwest`. OTLP uses `opentelemetry-rust`. Only the bridge layer touches PyO3, and only to convert types.
+| Workload (CPython 3.15.2t, v0.4.0) | LogXide | Python `stdlib` | Speedup |
+| --- | --- | --- | --- |
+| 1T Literal (`logger.info("hello")`) | **1,522,046 rec/s** | 126,431 rec/s | **12.0x** |
+| 1T `%`-Args (`"user %s action %s id=%d"`) | **1,061,905 rec/s** | 119,890 rec/s | **8.9x** |
+| 2T Free-Threaded `%`-Args | **1,374,814 rec/s** | 163,538 rec/s | **8.4x** |
 
-I didn't build a Python logging framework in Rust. I built a Rust logging framework with a Python-compatible API. That separation is what made the speedup possible. It's also what made the deadlock inevitable.
+Unlike C extensions that still call back into Python `io.TextIOWrapper` on every emit, LogXide's built-in handlers stay in Rust end to end. The trouble started the moment a user attached a *custom Python handler* alongside native Rust handlers under multi-threaded load.
 
-The performance gains come from three places. First, format string parsing happens in Rust. Standard patterns like `%(asctime)s - %(name)s` get compiled into operations at initialization time. At log time, it's just direct field access and concatenation. No Python dictionary lookups.
+## Chasing Exit Code 124
 
-Second, the fast path is lock-free. `FastLogger` caches level checks in an `AtomicU8`. A filtered-out `DEBUG` call when the level is `INFO` compiles to a single atomic load and a branch. No locks. No allocations. Nearly free.
+At first, the bug disguised itself as noisy GitHub Actions infrastructure. A job would freeze for ten minutes and die with `Process completed with exit code 124` — runner timeout. Re-run the workflow, all green.
 
-Third, all I/O is Rust-native and GIL-free. Python's threads keep running while LogXide writes to disk or sends HTTP requests.
+Locally, I ran `while true; do pytest; done`. Nineteen passes in a row. On run twenty, the cursor stopped moving.
 
-Here's how it shook out against the alternatives:
+My first bad hypothesis was a busy loop inside a worker channel. Adding `eprintln!` traces made the freeze move around — classic Heisenbug behavior caused by stderr lock timing. Running with `RUST_BACKTRACE=1` didn't help either, because deadlocked threads don't panic; they sleep politely forever.
 
-| Scenario | LogXide | Picologging (C) | stdlib | vs stdlib |
-|----------|---------|-----------------|--------|-----------|
-| Simple | 446K ops/s | 372K ops/s | 157K ops/s | **2.8x** |
-| Structured | 412K ops/s | 357K ops/s | 154K ops/s | **2.7x** |
-| Error | 426K ops/s | 361K ops/s | 155K ops/s | **2.7x** |
+So I spawned a watchdog thread in the test harness that aborted the process if any single log flush exceeded five seconds. That dump immediately caught two threads red-handed: one parked inside Rust's `emit_record`, the other parked at the CPython/PyO3 boundary waiting to enter `PyLogger`.
 
-The 20% edge over picologging? Picologging reimplements logging in C but still calls back into Python for I/O. LogXide's handlers are pure Rust end to end.
+## Two Locks, One Inversion
 
-I ran the benchmarks, saw the numbers, and felt pretty good about myself. Then I ran the multi-threaded tests.
+Whenever native Rust code interoperates with Python objects, *two* synchronization domains exist simultaneously:
 
----
+1. **Rust `Mutex`es** protecting logger state (`py_dispatch`, `filters`, `HANDLERS`)
+2. **CPython's Global Interpreter Lock (GIL)** required to clone, inspect, or invoke `Py<PyAny>` callbacks
 
-At first, the failures looked like flaky CI. A job would time out after ten minutes with no output. I'd retry it, and it would pass. I checked the GitHub Actions runner logs. Nothing useful. Just "Process completed with exit code 124," which means the step hit its timeout and got killed.
+If Thread A acquires a Rust `Mutex` first and then asks PyO3 for the GIL (`Python::attach`), while Thread B already holds the GIL in Python bytecode and calls `logger.info()` (which needs that same Rust `Mutex`), neither thread can ever make progress.
 
-I started running the test suite locally in a loop. `while true; do cargo test; done`. It took about twenty runs before I saw the freeze myself. When it finally happened, I just sat there watching the terminal, waiting for it to move. It didn't.
-
-My first theory was an infinite loop. I added `println!` everywhere. The prints stopped in random places. Sometimes during handler flush. Sometimes during log emission. The common thread was always concurrency plus a mix of Python handlers and Rust handlers.
-
-I spent an entire afternoon running tests with `RUST_BACKTRACE=1`, hoping to catch something mid-hang. Backtraces don't help with deadlocks. Both threads are perfectly healthy. They're just waiting.
-
-Then I added a timeout thread that panicked if a log operation took more than five seconds. The panic showed two threads stuck: one in `emit_record`, one in what looked like ordinary Python code. That was the first clue. This wasn't a logic bug. This was a lock ordering problem.
-
-To see it, you have to picture two resources that both want exclusive access:
-
-1. A Rust `Mutex` guarding the handler list
-2. The Python Global Interpreter Lock (GIL)
-
-If Thread A grabs the Mutex and then tries to acquire the GIL, while Thread B holds the GIL and tries to grab that same Mutex... neither can proceed. They wait forever.
-
-The naive `emit_record` looked harmless. It was not:
+The broken `emit_record` looked completely innocent in code review:
 
 ```rust
-// DEADLOCK
+// DEADLOCK: Rust Mutex acquired BEFORE Python::attach
 fn emit_record(&self, record: LogRecord) {
     let handlers = self.python_handlers.lock().unwrap();
     Python::attach(|py| {
         for handler in handlers.iter() {
-            handler.call_method1(py, "emit", (&record,));
+            let _ = handler.call_method1(py, "emit", (&record,));
         }
     });
 }
 ```
 
-Thread A gets the Mutex on line 2. Thread B (somewhere else in Python) gets the GIL. Thread A tries `Python::attach()` on line 3 and blocks, waiting for the GIL. Thread B tries to log, needs the Mutex, and blocks waiting for Thread A. Classic deadlock.
+1. **Thread A** (background worker or detached path) locks `self.python_handlers`.
+2. **Thread B** (running Python application code) holds the GIL and calls into `logger` or `addHandler`, blocking on `self.python_handlers`.
+3. **Thread A** reaches `Python::attach` and blocks waiting for Thread B to release the GIL.
 
-The fix is the clone-and-release pattern. `Py<PyAny>` needs the GIL to clone (`clone_ref(py)`), so you enter the GIL scope first. But you keep the mutex guard inside a nested block, clone everything you need, and let the guard drop before calling into Python:
+Game over.
+
+### Fix Pattern 1: Acquire GIL First, Clone Under Micro-Lock, Drop Before Calling Python
+
+`Py<PyAny>::clone_ref(py)` only bumps a Python reference count, which takes nanoseconds, whereas `call_method1("emit", ...)` executes arbitrary user Python code (which might itself log recursively or spawn threads!).
+
+Entering the GIL scope first, cloning the handler handles inside a tight inner block, and dropping the `MutexGuard` *before* invoking `emit` eliminates both cross-thread inversion and same-thread re-entrant deadlocks:
 
 ```rust
-// FIXED
+// FIXED: Strict lock order (GIL -> short Mutex clone -> drop Mutex -> Python call)
 fn emit_record(&self, record: LogRecord) {
     Python::attach(|py| {
         let handlers: Vec<Py<PyAny>> = {
             let lock = self.python_handlers.lock().unwrap();
             lock.iter().map(|h| h.clone_ref(py)).collect()
-        }; // Mutex released here
+        }; // MutexGuard dropped here — before any Python code runs
         for handler in handlers.iter() {
-            handler.call_method1(py, "emit", (&record,));
+            let _ = handler.call_method1(py, "emit", (&record,));
         }
     });
 }
 ```
 
-It's microseconds under the lock — just bumping reference counts. Then you're free.
+### Fix Pattern 2: Never Hold the GIL Across Blocking Sink `flush()`
 
-I thought that was the end of it. I committed the fix, pushed it, and ran CI. It failed again. Different test, same hang.
+Fixing `emit_record` cleared the first hang — and immediately uncovered a second one inside `logging.flush()`.
 
-That's when I realized there was a second pattern. The `flush()` function calls `handler.flush()`, and some handlers block. `HTTPHandler` waits for in-flight requests. `OTLPHandler` retries failed exports. If you hold the GIL while that happens, Python's other threads can't run. And if any background thread needs the GIL to deliver a callback... deadlock.
-
-The broken code looked like this:
+`HTTPHandler` and `OTLPHandler` flush in-flight network batches on background worker threads. When `flush(py: Python)` held BOTH the GIL and `HANDLERS.lock()` while waiting for worker threads to drain, any background callback or Python signal/atexit hook needing the GIL stalled:
 
 ```rust
-// DEADLOCK
-pub fn flush(py: Python) -> PyResult<()> {
+// DEADLOCK: Holding GIL + global HANDLERS lock across blocking network/disk flush
+pub fn flush(_py: Python) -> PyResult<()> {
     let handlers = HANDLERS.lock().unwrap();
     for h in handlers.iter() {
-        h.flush();  // blocks!
+        h.flush(); // Blocks waiting on worker drain while holding GIL + Mutex!
     }
     Ok(())
 }
 ```
 
-The fix: clone the handler list, then use `py.detach()` (PyO3 0.28's replacement for `allow_threads`) to release the GIL during the blocking work:
+The fix mirrors Pattern 1 in reverse — clone the `Arc` pointers (`Arc::clone` doesn't even need the GIL), drop `HANDLERS`, and call `py.detach(...)` so CPython threads run freely while Rust waits on I/O:
 
 ```rust
-// FIXED
+// FIXED: Clone Arcs, drop global Mutex, detach from GIL during blocking flush
 pub fn flush(py: Python) -> PyResult<()> {
-    let handlers: Vec<Arc<dyn Handler + Send + Sync>> =
-        { HANDLERS.lock().unwrap().clone() };
+    let handlers: Vec<Arc<dyn Handler + Send + Sync>> = {
+        HANDLERS.lock().unwrap().clone()
+    };
     py.detach(|| {
         for h in handlers.iter() {
             h.flush();
@@ -134,28 +132,22 @@ pub fn flush(py: Python) -> PyResult<()> {
 }
 ```
 
-`py.detach()` drops the GIL for the closure duration. Other Python threads run. I/O completes. Everyone is happy.
+Auditing the entire crate against those two invariants surfaced **five** total sites: four in `src/py_logger.rs` (global Python handler dispatch, local Python handler dispatch, Python `Filter.filter()` evaluation, and direct `Logger.handle()`) plus `flush()` in `src/globals.rs`.
 
-In total, I found five sites that needed fixing across two files. Four in `py_logger.rs`: Python handler dispatch, local Python handler dispatch, filter evaluation, and the `handle()` method. One in `globals.rs`: the `flush()` implementation.
+## Lessons from Fifty Green Loops
 
-Every fix followed the same two rules: never hold a Rust lock while calling Python, and never hold the GIL while doing blocking I/O.
+After patching all five sites, I ran the multi-threaded stress suite fifty times back-to-back. Fifty green runs. Zero exit-124 timeouts in CI ever since.
 
-After the fifth fix, I ran the test suite fifty times in a loop. Green every time. I pushed to CI. Green. I can't describe the relief of seeing that checkmark after weeks of random timeouts.
+Three rules stuck with me from that week:
 
----
+1. **Write the lock-ordering hierarchy at the top of the file**: If two locks can ever meet, pick one global order (`Python GIL -> Rust Mutex`, never `Rust Mutex -> Python GIL`) and never hold a `MutexGuard` across a foreign callback.
+2. **`Arc::clone` and `clone_ref` are the cheapest insurance in systems programming**: Paying 5 nanoseconds to snapshot a `Vec` of `Arc`s beats debugging a 1-in-30 CI deadlock at 2 AM every single time.
+3. **Unit tests lie about concurrency**: Single-threaded tests verified every API behavior and missed all five deadlocks. Only stress tests mixing concurrent emitters, `setLevel` mutations, custom Python filters, and blocking `flush()` calls exposed the interleavings.
 
-If I could go back and tell past-me one thing, it would be this: draw the lock ordering diagram before you write the code. I spent days chasing ghosts because I hadn't explicitly decided which lock comes first. My rule now is simple: if you need both the GIL and a Mutex, acquire the GIL first, grab the Mutex second, clone what you need, and drop the Mutex immediately. Violate that order, and you die.
+## Then Python Removed the GIL
 
-Another thing I learned the hard way: `clone_ref` and `Arc::clone` are nanoseconds of work. They're reference count bumps. When your alternative is a deadlock that only reproduces 30% of the time in CI, clone everything. Clone early, clone often. It's the cheapest insurance you'll ever buy.
+Getting lock ordering right on Python 3.12 felt like the finish line. Then **free-threaded Python (`3.15t`, `--disable-gil`)** arrived — where multiple Python threads enter `PyLogger` truly in parallel with *no* GIL serializing them at all.
 
-And test with real concurrency. Unit tests didn't catch this because they were single-threaded. I needed threads spawning threads, all logging at once, with actual HTTP handlers and file I/O flying in the background. Add stress tests early. Your future self will thank you when 3 AM debugging sessions don't happen.
+When I enabled `#[pymodule(gil_used = false)]` on PyO3 0.30, two totally new surprises waiting inside LogXide blew up: a `PyCell` borrow panic under concurrent `setLevel`, and a hidden `Python::attach` inside `%`-string formatting that capped 2-thread `3.15t` throughput at `516K rec/s`.
 
----
-
-LogXide is fast now. The benchmarks are real. But the number I care about more is zero: zero deadlock failures in CI since the fix.
-
-There's something deeply satisfying about solving a problem that hides from you. A crash gives you a stack trace. A deadlock gives you silence. You have to reason your way through it, thread by thread, lock by lock, until the picture finally clicks into place. It's frustrating and isolating and occasionally makes you want to delete the repository and become a farmer.
-
-But when it works, when the tests pass fifty times in a row and you understand exactly why... that's the good stuff. That's why I keep doing this.
-
-Source: [github.com/Indosaram/logxide](https://github.com/Indosaram/logxide)
+In **[Part 3: Free-Threaded Python 3.15t and Killing the Last GIL Re-entry](/blog/logxide/free-threaded-python-315t)**, I show how fixing both took 2-thread `3.15t` throughput from `516,792` to **`1,374,814 rec/s` (+166%)**.

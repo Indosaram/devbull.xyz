@@ -2,7 +2,11 @@
 title: "디버깅 왕복을 41분에서 4분으로 줄인 기록"
 date: "2026-11-16T10:00:00.000Z"
 tags: ["dev-diary", "engineering", "ai-tools"]
+lang: ko
 draft: false
+translations:
+  ko: debugging-roundtrip-cost
+  en: debugging-roundtrip-cost-en
 summary: "조용한 실패가 비싼 이유와, 왕복 횟수로 디버깅 비용을 계측해 실제로 줄이는 방법."
 ---
 금요일 밤 11시 40분. 배포 직전에 CI가 빨갛게 물들었고, 나는 "네가 만든 거 아니잖아"라고 말할 수 있는 사람이 아니었다. 41분 뒤 원인은 내가 세 시간 전에 지운 null 체크였다.

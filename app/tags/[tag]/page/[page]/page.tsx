@@ -1,17 +1,27 @@
 import { slug } from 'github-slugger'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
-import ListLayout from '@/layouts/ListLayoutWithTags'
+import ListLayoutWithTags from '@/layouts/ListLayoutWithTags'
 import { allBlogs } from 'contentlayer/generated'
-import tagData from 'app/tag-data.json'
 import { notFound } from 'next/navigation'
+import { isArchivePost, sortBlogsDesc, toSlimPost } from '@/lib/posts'
 
-const POSTS_PER_PAGE = 5
+const POSTS_PER_PAGE = 15
 
 export const generateStaticParams = async () => {
-  const tagCounts = tagData as Record<string, number>
-  return Object.keys(tagCounts).flatMap((tag) => {
-    const postCount = tagCounts[tag]
-    const totalPages = Math.max(1, Math.ceil(postCount / POSTS_PER_PAGE))
+  const tagBuckets: Record<string, typeof allBlogs> = {}
+  for (const post of allBlogs) {
+    if (post.draft) continue
+    for (const raw of post.tags || []) {
+      const s = slug(raw)
+      if (!s) continue
+      if (!tagBuckets[s]) tagBuckets[s] = []
+      tagBuckets[s].push(post)
+    }
+  }
+
+  return Object.entries(tagBuckets).flatMap(([tag, posts]) => {
+    const curated = posts.filter((p) => !isArchivePost(p))
+    const count = (curated.length > 0 ? curated : posts).length
+    const totalPages = Math.max(1, Math.ceil(count / POSTS_PER_PAGE))
     return Array.from({ length: totalPages }, (_, i) => ({
       tag,
       page: (i + 1).toString(),
@@ -22,32 +32,34 @@ export const generateStaticParams = async () => {
 export default async function TagPage(props: { params: Promise<{ tag: string; page: string }> }) {
   const params = await props.params
   const tag = decodeURI(params.tag)
-  const title = tag[0].toUpperCase() + tag.split(' ').join('-').slice(1)
-  const pageNumber = parseInt(params.page)
-  const filteredPosts = allCoreContent(
-    sortPosts(allBlogs.filter((post) => post.tags && post.tags.map((t) => slug(t)).includes(tag)))
-  )
-  const totalPages = Math.ceil(filteredPosts.length / POSTS_PER_PAGE)
+  const pageNumber = parseInt(params.page, 10)
 
-  // Return 404 for invalid page numbers or empty pages
-  if (pageNumber <= 0 || pageNumber > totalPages || isNaN(pageNumber)) {
+  const matching = sortBlogsDesc(
+    allBlogs.filter(
+      (post) => !post.draft && post.tags && post.tags.map((t) => slug(t)).includes(tag)
+    )
+  )
+  const curatedFirst = matching.filter((p) => !isArchivePost(p))
+  const effectiveList = (curatedFirst.length > 0 ? curatedFirst : matching).map(toSlimPost)
+  const totalPages = Math.max(1, Math.ceil(effectiveList.length / POSTS_PER_PAGE))
+
+  if (pageNumber <= 0 || pageNumber > totalPages || Number.isNaN(pageNumber)) {
     return notFound()
   }
-  const initialDisplayPosts = filteredPosts.slice(
+
+  const initialDisplayPosts = effectiveList.slice(
     POSTS_PER_PAGE * (pageNumber - 1),
     POSTS_PER_PAGE * pageNumber
   )
-  const pagination = {
-    currentPage: pageNumber,
-    totalPages: totalPages,
-  }
 
   return (
-    <ListLayout
-      posts={filteredPosts}
+    <ListLayoutWithTags
       initialDisplayPosts={initialDisplayPosts}
-      pagination={pagination}
-      title={title}
+      pagination={{ currentPage: pageNumber, totalPages }}
+      title={`Topic · ${tag}`}
+      basePath={`tags/${tag}`}
+      activeTab="tag"
+      activeTag={tag}
     />
   )
 }

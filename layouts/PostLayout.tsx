@@ -3,178 +3,207 @@ import { CoreContent } from 'pliny/utils/contentlayer'
 import type { Blog, Authors } from 'contentlayer/generated'
 import Comments from '@/components/Comments'
 import Link from '@/components/Link'
-import PageTitle from '@/components/PageTitle'
-import SectionContainer from '@/components/SectionContainer'
 import Image from '@/components/Image'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
+import { getPostLang } from '@/lib/posts'
 
-const editUrl = (path) => `${siteMetadata.siteRepo}/blob/main/data/${path}`
-const discussUrl = (path) =>
-  `https://mobile.twitter.com/search?q=${encodeURIComponent(`${siteMetadata.siteUrl}/${path}`)}`
-
-const postDateTemplate: Intl.DateTimeFormatOptions = {
-  weekday: 'long',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-}
+const editUrl = (path: string) => `${siteMetadata.siteRepo}/blob/main/data/${path}`
 
 interface LayoutProps {
-  content: CoreContent<Blog>
+  content: CoreContent<Blog> & {
+    readingTime?: { text?: string; minutes?: number }
+    translations?: Record<string, string>
+    firstHand?: { type?: string; evidence?: string }
+  }
   authorDetails: CoreContent<Authors>[]
   next?: { path: string; title: string }
   prev?: { path: string; title: string }
   children: ReactNode
 }
 
+function formatReadableDate(dateStr: string) {
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return String(dateStr).slice(0, 10)
+  return d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
 export default function PostLayout({ content, authorDetails, next, prev, children }: LayoutProps) {
-  const { filePath, path, slug, date, title, tags, images, lang } = content
-  const coverImage = images && images.length > 0 ? images[0] : null
-  const basePath = path.split('/')[0]
+  const { filePath, slug, date, lastmod, title, summary, tags, lang, translations, firstHand } =
+    content
+  const effectiveLang = getPostLang({ lang, title, summary })
+  const readingMins = Math.max(1, Math.round(content.readingTime?.minutes || 4))
+  const counterpartSlug = effectiveLang === 'en' ? translations?.ko : translations?.en
+  const counterpartLabel =
+    effectiveLang === 'en' ? 'Read in Korean (한국어 본문)' : 'Read in English'
+  const backHref = effectiveLang === 'ko' ? '/ko' : '/blog'
+  const backLabel = effectiveLang === 'ko' ? 'All Korean Essays' : 'All English Essays'
 
   return (
-    <SectionContainer>
+    <div className="pt-8 pb-10 sm:pt-12">
       <ScrollTopAndComment />
-      <article lang={lang}>
-        <div className="xl:divide-y xl:divide-gray-200 xl:dark:divide-gray-700">
-          <header className="pt-6 xl:pb-6">
-            <div className="space-y-1 text-center">
-              <dl className="space-y-10">
-                <div>
-                  <dt className="sr-only">Published on</dt>
-                  <dd className="text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
-                    <time dateTime={date}>
-                      {new Date(date).toLocaleDateString(siteMetadata.locale, postDateTemplate)}
-                    </time>
-                  </dd>
-                </div>
-              </dl>
-              <div>
-                <PageTitle>{title}</PageTitle>
-              </div>
-            </div>
-          </header>
-          <div className="grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0 dark:divide-gray-700">
-            <dl className="pt-6 pb-10 xl:border-b xl:border-gray-200 xl:pt-11 xl:dark:border-gray-700">
-              <dt className="sr-only">Authors</dt>
-              <dd>
-                <ul className="flex flex-wrap justify-center gap-4 sm:space-x-12 xl:block xl:space-y-8 xl:space-x-0">
-                  {authorDetails.map((author) => (
-                    <li className="flex items-center space-x-2" key={author.name}>
-                      {author.avatar && (
-                        <Image
-                          src={author.avatar}
-                          width={38}
-                          height={38}
-                          alt="avatar"
-                          className="h-10 w-10 rounded-full"
-                        />
-                      )}
-                      <dl className="text-sm leading-5 font-medium whitespace-nowrap">
-                        <dt className="sr-only">Name</dt>
-                        <dd className="text-gray-900 dark:text-gray-100">{author.name}</dd>
-                        <dt className="sr-only">Twitter</dt>
-                        <dd>
-                          {author.twitter && (
-                            <Link
-                              href={author.twitter}
-                              className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                            >
-                              {author.twitter
-                                .replace('https://twitter.com/', '@')
-                                .replace('https://x.com/', '@')}
-                            </Link>
-                          )}
-                        </dd>
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </dl>
-            <div className="divide-y divide-gray-200 xl:col-span-3 xl:row-span-2 xl:pb-0 dark:divide-gray-700">
-              {coverImage && (
-                <div className="pt-8">
-                  <Image
-                    src={coverImage}
-                    alt={title}
-                    width={1200}
-                    height={630}
-                    className="w-full rounded-lg border border-gray-200 object-cover dark:border-gray-700"
-                  />
-                </div>
+      <article
+        lang={effectiveLang}
+        style={effectiveLang === 'ko' ? { wordBreak: 'keep-all' } : undefined}
+      >
+        {/* Monograph Header */}
+        <header className="space-y-5 border-b border-[var(--border-hairline)] pb-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[var(--ink-muted)] tabular-nums">
+              <time dateTime={date}>{formatReadableDate(date)}</time>
+              {lastmod && lastmod.slice(0, 10) !== date.slice(0, 10) && (
+                <>
+                  <span>·</span>
+                  <span>Updated {formatReadableDate(lastmod)}</span>
+                </>
               )}
-              <div className="prose dark:prose-invert max-w-none pt-10 pb-8">{children}</div>
-              <div className="pt-6 pb-6 text-sm text-gray-700 dark:text-gray-300">
-                <Link href={discussUrl(path)} rel="nofollow">
-                  Discuss on Twitter
-                </Link>
-                {` • `}
-                <Link href={editUrl(filePath)}>View on GitHub</Link>
-              </div>
-              {siteMetadata.comments && (
-                <div
-                  className="pt-6 pb-6 text-center text-gray-700 dark:text-gray-300"
-                  id="comment"
-                >
-                  <Comments slug={slug} />
-                </div>
-              )}
+              <span>·</span>
+              <span>{readingMins} min read</span>
             </div>
-            <footer>
-              <div className="divide-gray-200 text-sm leading-5 font-medium xl:col-start-1 xl:row-start-2 xl:divide-y dark:divide-gray-700">
-                {tags && (
-                  <div className="py-4 xl:py-8">
-                    <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                      Tags
-                    </h2>
-                    <div className="flex flex-wrap">
-                      {tags.map((tag) => (
-                        <Tag key={tag} text={tag} />
-                      ))}
+
+            {counterpartSlug && (
+              <Link
+                href={`/blog/${counterpartSlug}`}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 font-mono text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+              >
+                {counterpartLabel}
+              </Link>
+            )}
+          </div>
+
+          <h1 className="font-display max-w-4xl text-3xl leading-[1.12] font-bold tracking-tight text-[var(--ink-primary)] sm:text-4xl lg:text-[2.65rem]">
+            {title}
+          </h1>
+
+          {summary && (
+            <p className="max-w-3xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
+              {summary}
+            </p>
+          )}
+
+          {firstHand?.evidence && (
+            <div className="max-w-3xl rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              <span className="font-mono font-semibold text-[var(--accent-secondary)]">
+                Empirical Provenance:{' '}
+              </span>
+              {firstHand.evidence}
+            </div>
+          )}
+        </header>
+
+        {/* Body Grid: 8-col 68ch Reading Column + 4-col Metadata Rail */}
+        <div className="mt-10 grid gap-12 xl:grid-cols-12">
+          <div className="min-w-0 xl:col-span-8">
+            <div className="prose dark:prose-invert">{children}</div>
+
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 font-mono text-xs text-[var(--ink-muted)]">
+              <Link
+                href={backHref}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center font-semibold text-[var(--accent-primary)] underline underline-offset-4"
+              >
+                {backLabel}
+              </Link>
+              <Link
+                href={editUrl(filePath)}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--accent-primary)]"
+              >
+                Source on GitHub
+              </Link>
+            </div>
+
+            {siteMetadata.comments && (
+              <div
+                className="mt-8 border-t border-[var(--border-hairline)] pt-8 text-[var(--ink-secondary)]"
+                id="comment"
+              >
+                <Comments slug={slug} />
+              </div>
+            )}
+          </div>
+
+          {/* Right Metadata & Navigation Rail */}
+          <aside className="space-y-8 xl:col-span-4">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+              <div className="mb-3 font-mono text-xs font-semibold text-[var(--ink-muted)]">
+                Author
+              </div>
+              {authorDetails.map((author) => (
+                <div className="flex items-center gap-3" key={author.name}>
+                  {author.avatar && (
+                    <Image
+                      src={author.avatar}
+                      width={44}
+                      height={44}
+                      alt={author.name}
+                      className="h-11 w-11 rounded-full border border-[var(--border-hairline)] object-cover"
+                    />
+                  )}
+                  <div>
+                    <div className="font-display text-sm font-bold text-[var(--ink-primary)]">
+                      {author.name}
+                    </div>
+                    <div className="text-xs text-[var(--ink-muted)]">
+                      Systems, Rust &amp; AI Engineering
                     </div>
                   </div>
-                )}
-                {(next || prev) && (
-                  <div className="flex justify-between py-4 xl:block xl:space-y-8 xl:py-8">
-                    {prev && prev.path && (
-                      <div>
-                        <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                          Previous Article
-                        </h2>
-                        <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
-                          <Link href={`/${prev.path}`}>{prev.title}</Link>
-                        </div>
-                      </div>
-                    )}
-                    {next && next.path && (
-                      <div>
-                        <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                          Next Article
-                        </h2>
-                        <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
-                          <Link href={`/${next.path}`}>{next.title}</Link>
-                        </div>
-                      </div>
-                    )}
+                </div>
+              ))}
+
+              {tags && tags.filter((t) => t && t.toLowerCase() !== 'none').length > 0 && (
+                <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
+                  <div className="mb-2 font-mono text-xs font-semibold text-[var(--ink-muted)]">
+                    Topics
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tags
+                      .filter((t) => t && t.toLowerCase() !== 'none')
+                      .map((tag) => (
+                        <Tag key={tag} text={tag} interactive={false} />
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {(prev || next) && (
+              <nav
+                aria-label="Adjacent essays"
+                className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+              >
+                {next && next.path && (
+                  <div className="space-y-1">
+                    <div className="font-mono text-xs text-[var(--ink-muted)]">Next Essay</div>
+                    <Link
+                      href={`/${next.path}`}
+                      className="font-display inline-flex min-h-[44px] items-center text-sm leading-snug font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)]"
+                    >
+                      {next.title}
+                    </Link>
                   </div>
                 )}
-              </div>
-              <div className="pt-4 xl:pt-8">
-                <Link
-                  href={`/${basePath}`}
-                  className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                  aria-label="Back to the blog"
-                >
-                  &larr; Back to the blog
-                </Link>
-              </div>
-            </footer>
-          </div>
+                {prev && prev.path && (
+                  <div
+                    className={`space-y-1 ${next && next.path ? 'border-t border-[var(--border-hairline)] pt-4' : ''}`}
+                  >
+                    <div className="font-mono text-xs text-[var(--ink-muted)]">Previous Essay</div>
+                    <Link
+                      href={`/${prev.path}`}
+                      className="font-display inline-flex min-h-[44px] items-center text-sm leading-snug font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-primary)]"
+                    >
+                      {prev.title}
+                    </Link>
+                  </div>
+                )}
+              </nav>
+            )}
+          </aside>
         </div>
       </article>
-    </SectionContainer>
+    </div>
   )
 }

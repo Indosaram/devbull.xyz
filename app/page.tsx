@@ -1,9 +1,9 @@
-import { sortPosts, allCoreContent } from 'pliny/utils/contentlayer'
 import { allBlogs } from 'contentlayer/generated'
+import { getEnglishEssays, getKoreanEssays } from '@/lib/posts'
 import Main from './Main'
 
 export default async function Page() {
-  const sortedPosts = sortPosts(allBlogs)
-  const posts = allCoreContent(sortedPosts)
-  return <Main posts={posts} />
+  const englishPosts = getEnglishEssays(allBlogs)
+  const koreanCount = getKoreanEssays(allBlogs).length
+  return <Main posts={englishPosts} koreanEssayCount={koreanCount} />
 }

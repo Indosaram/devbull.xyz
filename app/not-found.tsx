@@ -2,23 +2,30 @@ import Link from '@/components/Link'
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col items-start justify-start md:mt-24 md:flex-row md:items-center md:justify-center md:space-x-6">
-      <div className="space-x-2 pt-6 pb-8 md:space-y-5">
-        <h1 className="text-6xl leading-9 font-extrabold tracking-tight text-gray-900 md:border-r-2 md:px-6 md:text-8xl md:leading-14 dark:text-gray-100">
-          404
-        </h1>
-      </div>
-      <div className="max-w-md">
-        <p className="mb-4 text-xl leading-normal font-bold md:text-2xl">
-          Sorry we couldn't find this page.
+    <div className="flex flex-col items-start gap-6 py-20 md:flex-row md:items-center md:gap-10">
+      <h1 className="font-display text-6xl font-bold tracking-tight text-[var(--ink-primary)] md:border-r md:border-[var(--border-hairline)] md:pr-10 md:text-7xl">
+        404
+      </h1>
+      <div className="max-w-md space-y-4">
+        <p className="font-display text-xl font-bold text-[var(--ink-primary)]">Page not found.</p>
+        <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+          The requested path does not exist. Browse English essays, open-source projects, or return
+          to the homepage.
         </p>
-        <p className="mb-8">But dont worry, you can find plenty of other things on our homepage.</p>
-        <Link
-          href="/"
-          className="focus:shadow-outline-blue inline rounded-lg border border-transparent bg-blue-600 px-4 py-2 text-sm leading-5 font-medium text-white shadow-xs transition-colors duration-150 hover:bg-blue-700 focus:outline-hidden dark:hover:bg-blue-500"
-        >
-          Back to homepage
-        </Link>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 font-mono text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] dark:text-[rgb(11,15,20)]"
+          >
+            Homepage
+          </Link>
+          <Link
+            href="/blog"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 font-mono text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+          >
+            English Essays
+          </Link>
+        </div>
       </div>
     </div>
   )

@@ -45,3 +45,7 @@ yarn-error.log*
 
 # Contentlayer
 .contentlayer
+
+# OpenGestalt RL artifacts & generated feeds
+.gestalt/
+/public/feed-ko.xml

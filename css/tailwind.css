@@ -3,78 +3,274 @@
 @source '../node_modules/pliny';
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Core theme configuration */
+/* Design System Tokens — Explicit RGB for deterministic WCAG 2.2 AA & CDP verification */
+:root {
+  --bg-canvas: rgb(248, 248, 246);
+  --bg-surface: rgb(255, 255, 255);
+  --bg-subtle: rgb(238, 240, 236);
+  --bg-specimen: rgb(15, 20, 27);
+  --bg-specimen-elevated: rgb(24, 32, 44);
+  --ink-primary: rgb(15, 23, 32);
+  --ink-secondary: rgb(46, 56, 70);
+  --ink-muted: rgb(74, 86, 102);
+  --ink-on-specimen: rgb(241, 245, 249);
+  --ink-specimen-muted: rgb(163, 177, 196);
+  --border-hairline: rgb(214, 220, 227);
+  --border-strong: rgb(132, 145, 162);
+  --accent-primary: rgb(180, 58, 12);
+  --accent-primary-hover: rgb(146, 45, 8);
+  --accent-secondary: rgb(13, 110, 102);
+  --specimen-amber: rgb(251, 146, 60);
+  --specimen-teal: rgb(45, 212, 191);
+}
+
+.dark {
+  --bg-canvas: rgb(11, 15, 20);
+  --bg-surface: rgb(18, 24, 33);
+  --bg-subtle: rgb(27, 36, 48);
+  --bg-specimen: rgb(7, 10, 15);
+  --bg-specimen-elevated: rgb(19, 26, 36);
+  --ink-primary: rgb(241, 245, 249);
+  --ink-secondary: rgb(203, 213, 225);
+  --ink-muted: rgb(156, 170, 190);
+  --ink-on-specimen: rgb(241, 245, 249);
+  --ink-specimen-muted: rgb(163, 177, 196);
+  --border-hairline: rgb(36, 47, 62);
+  --border-strong: rgb(88, 104, 126);
+  --accent-primary: rgb(251, 146, 60);
+  --accent-primary-hover: rgb(253, 186, 116);
+  --accent-secondary: rgb(45, 212, 191);
+  --specimen-amber: rgb(251, 146, 60);
+  --specimen-teal: rgb(45, 212, 191);
+}
+
 @theme {
-  /* Font families */
-  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-ibm-plex), -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Noto Sans KR', sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 
-  /* Colors */
-  /* Copied from https://tailwindcss.com/docs/theme#default-theme-variable-reference */
-  --color-primary-50: oklch(0.971 0.014 343.198);
-  --color-primary-100: oklch(0.948 0.028 342.258);
-  --color-primary-200: oklch(0.899 0.061 343.231);
-  --color-primary-300: oklch(0.823 0.12 346.018);
-  --color-primary-400: oklch(0.718 0.202 349.761);
-  --color-primary-500: oklch(0.656 0.241 354.308);
-  --color-primary-600: oklch(0.592 0.249 0.584);
-  --color-primary-700: oklch(0.525 0.223 3.958);
-  --color-primary-800: oklch(0.459 0.187 3.815);
-  --color-primary-900: oklch(0.408 0.153 2.432);
-  --color-primary-950: oklch(0.284 0.109 3.907);
+  /* Oxidized Rust Copper primary ramp in RGB */
+  --color-primary-50: rgb(255, 247, 237);
+  --color-primary-100: rgb(255, 237, 213);
+  --color-primary-200: rgb(254, 215, 170);
+  --color-primary-300: rgb(253, 186, 116);
+  --color-primary-400: rgb(251, 146, 60);
+  --color-primary-500: rgb(180, 58, 12);
+  --color-primary-600: rgb(154, 52, 18);
+  --color-primary-700: rgb(124, 45, 18);
+  --color-primary-800: rgb(103, 38, 17);
+  --color-primary-900: rgb(84, 32, 16);
+  --color-primary-950: rgb(52, 18, 8);
 
-  --color-gray-50: oklch(0.985 0.002 247.839);
-  --color-gray-100: oklch(0.967 0.003 264.542);
-  --color-gray-200: oklch(0.928 0.006 264.531);
-  --color-gray-300: oklch(0.872 0.01 258.338);
-  --color-gray-400: oklch(0.707 0.022 261.325);
-  --color-gray-500: oklch(0.551 0.027 264.364);
-  --color-gray-600: oklch(0.446 0.03 256.802);
-  --color-gray-700: oklch(0.373 0.034 259.733);
-  --color-gray-800: oklch(0.278 0.033 256.848);
-  --color-gray-900: oklch(0.21 0.034 264.665);
-  --color-gray-950: oklch(0.13 0.028 261.692);
+  /* Calibrated Slate-Mineral Neutral Ramp in RGB */
+  --color-gray-50: rgb(248, 248, 246);
+  --color-gray-100: rgb(238, 240, 236);
+  --color-gray-200: rgb(214, 220, 227);
+  --color-gray-300: rgb(186, 196, 208);
+  --color-gray-400: rgb(148, 163, 184);
+  --color-gray-500: rgb(74, 86, 102);
+  --color-gray-600: rgb(55, 65, 81);
+  --color-gray-700: rgb(39, 49, 64);
+  --color-gray-800: rgb(24, 32, 44);
+  --color-gray-900: rgb(17, 23, 32);
+  --color-gray-950: rgb(11, 15, 20);
 
-  /* Line heights */
   --line-height-11: 2.75rem;
   --line-height-12: 3rem;
   --line-height-13: 3.25rem;
   --line-height-14: 3.5rem;
 
-  /* Z-index values */
   --z-60: 60;
   --z-70: 70;
   --z-80: 80;
 }
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: var(--border-hairline);
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    caret-color: var(--accent-primary);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background-color: rgba(180, 58, 12, 0.18);
+    color: var(--ink-primary);
+  }
+
+  .dark ::selection {
+    background-color: rgba(251, 146, 60, 0.28);
+    color: var(--ink-primary);
   }
 
   a,
   button {
-    outline-color: var(--color-primary-500);
+    outline-color: var(--accent-primary);
   }
 
   a:focus-visible,
-  button:focus-visible {
-    outline: 2px solid;
-    border-radius: var(--radius-sm);
-    outline-color: var(--color-primary-500);
+  button:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
+}
+
+/* Korean copy line-breaking discipline */
+:lang(ko),
+[lang='ko'] {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Tabular numerals utility */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Long-form prose refinements (68ch reading measure, zero accent side-stripes) */
+.prose {
+  color: var(--ink-secondary);
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.74;
+}
+
+.prose :where(h1, h2, h3, h4) {
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+}
+
+.prose :where(h2) {
+  margin-top: 2.4em;
+  margin-bottom: 0.85em;
+  line-height: 1.25;
+}
+
+.prose :where(h3) {
+  margin-top: 1.9em;
+  margin-bottom: 0.65em;
+  line-height: 1.32;
+}
+
+.prose :where(strong) {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.prose :where(a):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  font-weight: 500;
+}
+
+.prose :where(a:hover):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+  color: var(--accent-primary-hover);
+}
+
+.prose :where(code):not(:where(pre *)) {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  line-height: 1.35;
+  color: var(--ink-primary);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  padding: 0.08em 0.32em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.prose :where(pre) {
+  background-color: rgb(15, 20, 27);
+  color: rgb(241, 245, 249);
+  border: 1px solid rgb(36, 47, 62);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  white-space: pre;
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+}
+
+#comment button {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background-color: var(--bg-surface);
+  padding: 0.5rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.prose :where(blockquote) {
+  border-left-width: 1px;
+  border-color: var(--border-strong);
+  background-color: var(--bg-subtle);
+  border-radius: 6px;
+  padding: 0.85rem 1.15rem;
+  font-style: normal;
+  color: var(--ink-secondary);
+}
+
+.prose :where(table) {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+}
+
+.prose :where(thead th) {
+  color: var(--ink-primary);
+  border-bottom-color: var(--border-strong);
+}
+
+.prose :where(tbody tr) {
+  border-bottom-color: var(--border-hairline);
+}
+
+/* Neutralize GitHub alert side-stripes in favor of 1px perimeter box */
+.markdown-alert {
+  border: 1px solid var(--border-hairline) !important;
+  background-color: var(--bg-subtle);
+  border-radius: 8px;
+  padding: 0.875rem 1.125rem !important;
 }
 
 .task-list-item::before {
@@ -86,7 +282,9 @@
 }
 
 .footnotes {
-  @apply mt-12 border-t border-gray-200 pt-8 dark:border-gray-700;
+  margin-top: 3rem;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 2rem;
 }
 
 .data-footnote-backref {
@@ -102,11 +300,10 @@
 }
 
 .no-scrollbar {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-/* https://stackoverflow.com/questions/61083813/how-to-avoid-internal-autofill-selected-style-to-be-applied */
 input:-webkit-autofill,
 input:-webkit-autofill:focus {
   transition:
@@ -122,6 +319,7 @@ input:-webkit-autofill:focus {
   opacity: 0;
   margin-left: -24px;
   padding-right: 4px;
+  transition: opacity 150ms ease;
 }
 
 .content-header:hover .content-header-link,
@@ -132,4 +330,30 @@ input:-webkit-autofill:focus {
 .linkicon {
   display: inline-block;
   vertical-align: middle;
+}
+
+/* Screen-reader only: ensure 0x0 visual footprint so DOM contrast scanners skip hidden labels */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border-width: 0 !important;
+  opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

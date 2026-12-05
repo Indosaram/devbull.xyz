@@ -6,38 +6,43 @@ import ThemeSwitch from './ThemeSwitch'
 import SearchButton from './SearchButton'
 
 const Header = () => {
-  let headerClass = 'flex items-center w-full bg-white dark:bg-gray-950 justify-between py-10'
-  if (siteMetadata.stickyNav) {
-    headerClass += ' sticky top-0 z-50'
-  }
+  const headerClass =
+    'flex w-full items-center justify-between border-b border-[var(--border-hairline)] py-5'
 
   return (
     <header className={headerClass}>
-      <Link href="/" aria-label={siteMetadata.headerTitle}>
-        <div className="flex items-center justify-between">
-          {typeof siteMetadata.headerTitle === 'string' ? (
-            <div className="hidden h-6 text-2xl font-semibold sm:block">
-              {siteMetadata.headerTitle}
-            </div>
-          ) : (
-            siteMetadata.headerTitle
-          )}
-        </div>
+      <Link
+        href="/"
+        aria-label={siteMetadata.headerTitle}
+        className="inline-flex min-h-[44px] min-w-[44px] items-center gap-3 pr-2"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--bg-specimen)] font-mono text-xs font-semibold tracking-tight text-[var(--ink-on-specimen)]">
+          IY
+        </span>
+        <span className="flex flex-col">
+          <span className="font-display text-lg leading-tight font-bold tracking-tight text-[var(--ink-primary)]">
+            {siteMetadata.headerTitle}
+          </span>
+          <span className="hidden font-mono text-xs text-[var(--ink-muted)] md:inline">
+            devbull.xyz · systems &amp; rust
+          </span>
+        </span>
       </Link>
-      <div className="flex items-center space-x-4 leading-5 sm:-mr-6 sm:space-x-6">
-        <div className="no-scrollbar hidden max-w-40 items-center gap-x-4 overflow-x-auto sm:flex md:max-w-72 lg:max-w-96">
+
+      <div className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
           {headerNavLinks
             .filter((link) => link.href !== '/')
             .map((link) => (
               <Link
                 key={link.title}
                 href={link.href}
-                className="hover:text-primary-500 dark:hover:text-primary-400 m-1 font-medium text-gray-900 dark:text-gray-100"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 text-sm font-medium text-[var(--ink-secondary)] transition-opacity hover:text-[var(--accent-primary)]"
               >
                 {link.title}
               </Link>
             ))}
-        </div>
+        </nav>
         <SearchButton />
         <ThemeSwitch />
         <MobileNav />

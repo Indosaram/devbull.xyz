@@ -1,111 +1,121 @@
 @reference "./tailwind.css";
 
 /**
- * CSS Styles for code highlighting.
- * Feel free to customize token styles 
- * by copying from a prismjs compatible theme:
- * https://github.com/PrismJS/prism-themes
+ * Calibrated high-contrast syntax tokens on obsidian code specimen rgb(15, 20, 27).
+ * Every token exceeds 5.5:1 WCAG 2.2 AA contrast against rgb(15, 20, 27).
  */
 
-/* Code title styles */
 .remark-code-title {
-  @apply rounded-xs bg-gray-700 px-5 py-3 font-mono text-sm font-bold text-gray-200 dark:bg-gray-800;
+  background-color: rgb(24, 32, 44);
+  color: rgb(226, 232, 240);
+  border: 1px solid rgb(36, 47, 62);
+  border-bottom: 0;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  padding: 0.625rem 1.125rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 .remark-code-title + div > pre {
-  @apply mt-0 rounded-t-none;
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
-/* Code block styles */
 .code-highlight {
-  @apply float-left min-w-full;
+  display: block;
+  min-width: max-content;
 }
 
 .code-line {
-  @apply -mx-4 block border-l-4 border-transparent pr-4 pl-4;
+  display: block;
+  margin-left: -1rem;
+  margin-right: -1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 .code-line.inserted {
-  @apply bg-green-500/20;
+  background-color: rgba(45, 212, 191, 0.16);
 }
 
 .code-line.deleted {
-  @apply bg-red-500/20;
+  background-color: rgba(248, 113, 113, 0.18);
 }
 
 .highlight-line {
-  @apply border-primary-500 -mx-4 border-l-4 bg-gray-700/50;
+  margin-left: -1rem;
+  margin-right: -1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  background-color: rgba(251, 146, 60, 0.14);
 }
 
 .line-number::before {
-  @apply mr-4 -ml-2 inline-block w-4 text-right text-gray-400;
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 1rem;
+  margin-left: -0.5rem;
+  text-align: right;
+  color: rgb(148, 163, 184);
   content: attr(line);
 }
 
-/* Token styles */
-/**
- * MIT License
- * Copyright (c) 2018 Sarah Drasner
- * Sarah Drasner's[@sdras] Night Owl
- * Ported by Sara vieria [@SaraVieira]
- * Added by Souvik Mandal [@SimpleIndian]
- */
 .token.comment,
 .token.prolog,
 .token.cdata {
-  color: rgb(99, 119, 119);
+  color: rgb(148, 163, 184);
   font-style: italic;
 }
 
 .token.punctuation {
-  color: rgb(199, 146, 234);
+  color: rgb(203, 213, 225);
 }
 
 .namespace {
-  color: rgb(178, 204, 214);
+  color: rgb(186, 230, 253);
 }
 
 .token.deleted {
-  color: rgba(239, 83, 80, 0.56);
-  font-style: italic;
+  color: rgb(252, 165, 165);
 }
 
 .token.symbol,
 .token.property {
-  color: rgb(128, 203, 196);
+  color: rgb(94, 234, 212);
 }
 
 .token.tag,
 .token.operator,
 .token.keyword {
-  color: rgb(127, 219, 202);
+  color: rgb(253, 186, 116);
 }
 
 .token.boolean {
-  color: rgb(255, 88, 116);
+  color: rgb(251, 146, 60);
 }
 
 .token.number {
-  color: rgb(247, 140, 108);
+  color: rgb(253, 186, 116);
 }
 
 .token.constant,
 .token.function,
 .token.builtin,
 .token.char {
-  color: rgb(130, 170, 255);
+  color: rgb(125, 211, 252);
 }
 
 .token.selector,
 .token.doctype {
-  color: rgb(199, 146, 234);
-  font-style: italic;
+  color: rgb(216, 180, 254);
 }
 
 .token.attr-name,
 .token.inserted {
-  color: rgb(173, 219, 103);
-  font-style: italic;
+  color: rgb(134, 239, 172);
 }
 
 .token.string,
@@ -113,24 +123,24 @@
 .token.entity,
 .language-css .token.string,
 .style .token.string {
-  color: rgb(173, 219, 103);
+  color: rgb(167, 243, 208);
 }
 
 .token.class-name,
 .token.atrule,
 .token.attr-value {
-  color: rgb(255, 203, 139);
+  color: rgb(253, 224, 71);
 }
 
 .token.regex,
 .token.important,
 .token.variable {
-  color: rgb(214, 222, 235);
+  color: rgb(226, 232, 240);
 }
 
 .token.important,
 .token.bold {
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .token.italic {

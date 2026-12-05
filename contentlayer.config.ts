@@ -4,7 +4,6 @@ import readingTime from 'reading-time'
 import { slug } from 'github-slugger'
 import path from 'path'
 import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic'
-// Remark packages
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { remarkAlert } from 'remark-github-blockquote-alert'
@@ -14,7 +13,6 @@ import {
   remarkImgToJsx,
   extractTocHeadings,
 } from 'pliny/mdx-plugins/index.js'
-// Rehype packages
 import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypeKatex from 'rehype-katex'
@@ -23,6 +21,8 @@ import rehypeCitation from 'rehype-citation'
 import rehypePrismPlus from 'rehype-prism-plus'
 import rehypePresetMinify from 'rehype-preset-minify'
 import siteMetadata from './data/siteMetadata'
+import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer.js'
+import prettier from 'prettier'
 
 function absoluteAsset(src: string | undefined) {
   const fallback = siteMetadata.socialBanner
@@ -30,13 +30,37 @@ function absoluteAsset(src: string | undefined) {
   if (value.includes('http')) return value
   return siteMetadata.siteUrl + (value.startsWith('/') ? value : '/' + value)
 }
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer.js'
-import prettier from 'prettier'
 
 const root = process.cwd()
 const isProduction = process.env.NODE_ENV === 'production'
 
-// heroicon mini link
+const DRILL_SLUG_RE = /^(leetcode|leecode|baegjun|swea|\d{3,4}-)/i
+const EXCLUDED_SLUGS = new Set(['rusts-deref-coercion', 'how-to-setup-tgug-with-typora'])
+
+function isArchiveBlog(file: {
+  slug?: string
+  date?: string
+  tags?: string[]
+  draft?: boolean
+}): boolean {
+  if (file.draft === true) return true
+  const s = file.slug || ''
+  if (EXCLUDED_SLUGS.has(s) || DRILL_SLUG_RE.test(s)) return true
+  const tagSet = new Set((file.tags || []).map((t) => t.toLowerCase().trim()))
+  if (
+    tagSet.has('codingtest') ||
+    tagSet.has('leetcode') ||
+    tagSet.has('swea') ||
+    tagSet.has('programmers')
+  ) {
+    return true
+  }
+  if (typeof file.date === 'string' && file.date.startsWith('2026-11-02')) {
+    return true
+  }
+  return false
+}
+
 const icon = fromHtmlIsomorphic(
   `
   <span class="content-header-link">
@@ -66,20 +90,14 @@ const computedFields: ComputedFields = {
   toc: { type: 'json', resolve: (doc) => extractTocHeadings(doc.body.raw) },
 }
 
-/**
- * Count the occurrences of all tags across blog posts and write to json file
- */
 async function createTagCount(allBlogs) {
   const tagCount: Record<string, number> = {}
   allBlogs.forEach((file) => {
-    if (file.tags && (!isProduction || file.draft !== true)) {
+    if (file.tags && (!isProduction || file.draft !== true) && !isArchiveBlog(file)) {
       file.tags.forEach((tag) => {
         const formattedTag = slug(tag)
-        if (formattedTag in tagCount) {
-          tagCount[formattedTag] += 1
-        } else {
-          tagCount[formattedTag] = 1
-        }
+        if (!formattedTag || formattedTag === 'none') return
+        tagCount[formattedTag] = (tagCount[formattedTag] || 0) + 1
       })
     }
   })
@@ -92,11 +110,12 @@ function createSearchIndex(allBlogs) {
     siteMetadata?.search?.provider === 'kbar' &&
     siteMetadata.search.kbarConfig.searchDocumentsPath
   ) {
+    const curated = allBlogs.filter((p) => !p.draft && !isArchiveBlog(p))
     writeFileSync(
       `public/${path.basename(siteMetadata.search.kbarConfig.searchDocumentsPath)}`,
-      JSON.stringify(allCoreContent(sortPosts(allBlogs)))
+      JSON.stringify(allCoreContent(sortPosts(curated)))
     )
-    console.log('Local search index generated...')
+    console.log(`Local search index generated (${curated.length} curated essays)...`)
   }
 }
 
@@ -132,7 +151,8 @@ export const Blog = defineDocumentType(() => ({
         headline: doc.title,
         datePublished: doc.date,
         dateModified: doc.lastmod || doc.date,
-        description: doc.summary,
+        description: doc.summary || doc.description,
+        inLanguage: doc.lang === 'ko' ? 'ko-KR' : 'en-US',
         image: absoluteAsset(doc.images ? doc.images[0] : siteMetadata.socialBanner),
         url: `${siteMetadata.siteUrl}/${doc._raw.flattenedPath}`,
       }),
@@ -193,7 +213,7 @@ export default makeSource({
   },
   onSuccess: async (importData) => {
     const { allBlogs } = await importData()
-    createTagCount(allBlogs)
+    await createTagCount(allBlogs)
     createSearchIndex(allBlogs)
   },
 })

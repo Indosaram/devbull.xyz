@@ -1,36 +1,56 @@
 import Link from './Link'
 import siteMetadata from '@/data/siteMetadata'
-import SocialIcon from '@/components/social-icons'
 
 export default function Footer() {
   return (
-    <footer>
-      <div className="mt-16 flex flex-col items-center">
-        <div className="mb-3 flex space-x-4">
-          <SocialIcon kind="mail" href={`mailto:${siteMetadata.email}`} size={6} />
-          <SocialIcon kind="github" href={siteMetadata.github} size={6} />
-          <SocialIcon kind="facebook" href={siteMetadata.facebook} size={6} />
-          <SocialIcon kind="youtube" href={siteMetadata.youtube} size={6} />
-          <SocialIcon kind="linkedin" href={siteMetadata.linkedin} size={6} />
-          <SocialIcon kind="twitter" href={siteMetadata.twitter} size={6} />
-          <SocialIcon kind="bluesky" href={siteMetadata.bluesky} size={6} />
-          <SocialIcon kind="x" href={siteMetadata.x} size={6} />
-          <SocialIcon kind="instagram" href={siteMetadata.instagram} size={6} />
-          <SocialIcon kind="threads" href={siteMetadata.threads} size={6} />
-          <SocialIcon kind="medium" href={siteMetadata.medium} size={6} />
+    <footer className="mt-20 border-t border-[var(--border-hairline)] py-10">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <div className="font-display text-sm font-semibold text-[var(--ink-primary)]">
+            {siteMetadata.author} · Systems, Rust &amp; AI Engineering
+          </div>
+          <p className="text-xs text-[var(--ink-muted)]">
+            © {new Date().getFullYear()} {siteMetadata.author}. First-hand benchmarks and
+            open-source engineering notes.
+          </p>
         </div>
-        <div className="mb-2 flex space-x-2 text-sm text-gray-500 dark:text-gray-400">
-          <div>{siteMetadata.author}</div>
-          <div>{` • `}</div>
-          <div>{`© ${new Date().getFullYear()}`}</div>
-          <div>{` • `}</div>
-          <Link href="/">{siteMetadata.title}</Link>
-        </div>
-        <div className="mb-8 text-sm text-gray-500 dark:text-gray-400">
-          <Link href="https://github.com/timlrx/tailwind-nextjs-starter-blog">
-            Tailwind Nextjs Theme
+
+        <nav aria-label="Footer links" className="flex flex-wrap items-center gap-1">
+          {siteMetadata.github && (
+            <Link
+              href={siteMetadata.github}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+            >
+              GitHub
+            </Link>
+          )}
+          {siteMetadata.linkedin && (
+            <Link
+              href={siteMetadata.linkedin}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+            >
+              LinkedIn
+            </Link>
+          )}
+          <Link
+            href={`mailto:${siteMetadata.email}`}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+          >
+            Email
           </Link>
-        </div>
+          <Link
+            href="/feed.xml"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+          >
+            RSS (EN)
+          </Link>
+          <Link
+            href="/feed-ko.xml"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+          >
+            RSS (KO)
+          </Link>
+        </nav>
       </div>
     </footer>
   )
