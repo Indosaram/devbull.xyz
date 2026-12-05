@@ -67,7 +67,7 @@ Every surface, text role, hairline, and semantic accent uses explicit `rgb(...)`
 
 - **Font Families (3 max)**:
   1. `--font-display`: `'Space Grotesk'`, geometric technical display for `h1`–`h3`, masthead brand, and telemetry figures (`tracking: -0.025em` to `-0.035em`).
-  2. `--font-sans`: `'IBM Plex Sans'`, humanist-grotesque body face engineered for long-form technical reading (`17px` / `1.0625rem` article prose at `1.72` line-height, `68ch` max measure; Korean fallback `'Apple SD Gothic Neo'`, `'Noto Sans KR'` with `word-break: keep-all`).
+  2. `--font-sans`: `'Source Sans 3'`, variable humanist-grotesque body face engineered for long-form technical reading (`17px` / `1.0625rem` article prose at `1.72` line-height, `68ch` max measure; Korean fallback `'Apple SD Gothic Neo'`, `'Noto Sans KR'` with `word-break: keep-all`).
   3. `--font-mono`: `'JetBrains Mono'`, tabular monospace (`font-variant-numeric: tabular-nums`) for code blocks, inline identifiers, dates, benchmark tables, and release versions.
 - **Scale Floor (`>= 1.25x` per step, `H1 / body >= 2.4x` on every route)**:
   - Display H1 (`/`): `clamp(2.35rem, 4.2vw, 3.4rem)` (`37.6px–54.4px`), line-height `1.08`, weight `700`.

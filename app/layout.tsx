@@ -2,7 +2,7 @@ import 'css/tailwind.css'
 import 'pliny/search/algolia.css'
 import 'remark-github-blockquote-alert/alert.css'
 
-import { Space_Grotesk, IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google'
+import { Space_Grotesk, Source_Sans_3, JetBrains_Mono } from 'next/font/google'
 import { Analytics, AnalyticsConfig } from 'pliny/analytics'
 import { SearchProvider, SearchConfig } from 'pliny/search'
 import Header from '@/components/Header'
@@ -14,21 +14,18 @@ import { Metadata } from 'next'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
   display: 'swap',
   variable: '--font-space-grotesk',
 })
 
-const ibmPlexSans = IBM_Plex_Sans({
+const ibmPlexSans = Source_Sans_3({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-ibm-plex',
 })
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-jetbrains-mono',
 })
