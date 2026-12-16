@@ -139,6 +139,109 @@ axum의 미들웨어는 tower의 Layer예요. 그래서 tower에 있는 타임�
 
 레이어 순서도 운영에 영향을 줘요. 인증이나 레이트 리밋처럼 요청을 조기에 끊는 레이어는 바깥쪽에, 로깅은 그보다 안쪽에 두는 식으로 설계 의도를 순서에 반영해요. 순서를 바꾸면 로그에 남는 요청과 남지 않는 요청이 달라지므로, 코드 리뷰에서 같이 대조할 항목이에요.
 
+## 아키텍처 심화: Tower 미들웨어·Tokio 동시성·메모리 레이아웃
+
+axum의 내부 동작을 이해하면 컴파일 오류를 줄이고, 미들웨어 순서나 상태 공유 설계를 훨씬 명쾌하게 잡을 수 있어요.
+
+### Tower Middleware Architecture (`Service` / `Layer` 파이프라인)
+
+axum은 별도의 미들웨어 트레이트를 두지 않고 `tower::Service`와 `tower::Layer`를 그대로 파이프라인으로 사용해요. `Router` 자체가 요청을 받아 응답 Future를 반환하는 `Service`이고, 각 `Layer`는 기존 `Service`를 감싸 새 `Service`를 돌려주는 구조예요.
+
+`ServiceBuilder`로 여러 레이어를 묶으면 **위에서 아래로(바깥에서 안으로)** 요청이 통과하고, 응답은 역순으로 빠져나와요. 반면 `Router::layer`를 여러 번 연달아 호출하면 나중에 붙인 레이어가 바깥쪽이 되므로, 실무에서는 `ServiceBuilder`로 순서를 한곳에 고정하는 편이 읽기 쉬워요.
+
+```rust
+use std::time::Duration;
+use axum::{routing::get, Router};
+use tower::ServiceBuilder;
+use tower_http::{compression::CompressionLayer, timeout::TimeoutLayer, trace::TraceLayer};
+
+fn build_app() -> Router {
+    let middleware = ServiceBuilder::new()
+        // 1) 요청 진입 시 가장 먼저 로깅 시작
+        .layer(TraceLayer::new_for_http())
+        // 2) 하위 핸들러 처리에 타임아웃 적용
+        .layer(TimeoutLayer::new(Duration::from_secs(10)))
+        // 3) 응답 본문 압축
+        .layer(CompressionLayer::new());
+
+    Router::new()
+        .route("/health", get(|| async { "ok" }))
+        .layer(middleware)
+}
+```
+
+### Tokio Concurrency Model (`Send` + `'static` 태스크 & 공유 `State`)
+
+`axum::serve`는 들어오는 연결과 요청 처리를 Tokio 멀티스레드 런타임의 태스크로 실행해요. 작업 스레드 사이를 오갈 수 있어야 하므로 핸들러 Future와 캡처된 상태는 `Send + 'static` 제약을 만족해야 해요.
+
+실무에서 자주 부딪히는 지점은 `.await` 경계 너머로 `!Send` 타입(예: `std::sync::MutexGuard`)을 들고 있는 경우예요. 동기 `Mutex`는 짧은 인메모리 읽기·쓰기 구간에서 락을 바로 해제한 뒤 `.await`로 넘어가고, `.await` 구간을 감싸야 할 때만 `tokio::sync::RwLock`이나 `tokio::sync::Mutex`를 선택해요.
+
+```rust
+use std::sync::{Arc, Mutex};
+use axum::{extract::State, routing::get, Router};
+
+#[derive(Clone)]
+struct AppState {
+    counter: Arc<Mutex<u64>>,
+}
+
+async fn increment(State(state): State<AppState>) -> String {
+    // MutexGuard는 블록 끝에서 즉시 drop되므로 .await와 충돌하지 않음
+    let next = {
+        let mut guard = state.counter.lock().unwrap();
+        *guard += 1;
+        *guard
+    };
+    format!("count={next}")
+}
+
+fn app_with_state() -> Router {
+    let state = AppState {
+        counter: Arc::new(Mutex::new(0)),
+    };
+    Router::new().route("/count", get(increment)).with_state(state)
+}
+```
+
+### Memory Layout (`Arc` 상태 공유 & Zero-Copy 추출자)
+
+`Router::with_state`로 넘긴 상태는 요청마다 `Clone`돼요. 설정 구조체나 클라이언트를 값 그대로 복사하지 않고 `Arc<InnerState>`로 감싸면, 요청당 비용은 원자적 참조 카운트 증가(포인터 크기 복사) 수준으로 유지돼요.
+
+요청 본문을 다룰 때도 `String`으로 불필요한 UTF-8 재검증과 복사를 거치기보다, `axum::body::Bytes`처럼 참조 카운트 기반 슬라이스를 지원하는 추출자를 쓰면 복사 비용을 줄일 수 있어요. 여러 도메인이 하나의 큰 상태를 나눠 써야 한다면 `FromRef`를 구현해 핸들러에 필요한 하위 필드만 꺼내 쓰는 구조가 깔끔해요.
+
+```rust
+use std::sync::Arc;
+use axum::{
+    body::Bytes,
+    extract::{FromRef, State},
+    http::HeaderMap,
+};
+
+struct InnerConfig {
+    region: String,
+}
+
+#[derive(Clone)]
+struct SharedState {
+    config: Arc<InnerConfig>,
+}
+
+impl FromRef<SharedState> for Arc<InnerConfig> {
+    fn from_ref(state: &SharedState) -> Self {
+        Arc::clone(&state.config)
+    }
+}
+
+async fn ingest_raw(
+    State(config): State<Arc<InnerConfig>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> String {
+    let has_sig = headers.contains_key("x-signature");
+    format!("region={}, signed={}, bytes={}", config.region, has_sig, body.len())
+}
+```
+
 ## 상황별 선택 기준
 
 새 API 서비스를 처음 만든다면 axum의 기본 구성만으로도 충분한 경우가 많아요. 라우터와 추출자, 상태 주입만으로 대부분의 CRUD 엔드포인트가 정리돼요.

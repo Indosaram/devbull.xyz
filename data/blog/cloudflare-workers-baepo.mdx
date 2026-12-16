@@ -78,6 +78,23 @@ API만 있으면 Worker 하나에 라우팅을 두고 저장소는 바인딩으�
 
 호환성 날짜를 올릴 때는 런타임 동작이 달라질 수 있으니 별도 배포로 나눠 검증해요. 시크릿을 설정 파일이나 코드에 넣으면 교체 대상이 돼요. 플랫폼 기본 주소를 외부에 공개할지, 커스텀 도메인만 쓸지도 정해 두세요. 바인딩 이름이 코드와 설정에서 다르면 배포는 돼도 실행 때 실패해요. 플랜마다 기능과 한도가 다르니, 요청이 많거나 실행이 긴 작업은 문서의 플랜 안내를 먼저 봐요. 로그를 꺼 두면 엣지에서만 나는 문제를 재현하기 어려워요.
 
+## Wrangler 배포 체크리스트 & 환경변수(Secrets)·커스텀 도메인 설정 FAQ
+
+운영 배포 직전에 아래 항목을 순서대로 확인하면 설정 누락으로 인한 배포 직후 오류를 크게 줄일 수 있어요.
+
+### Wrangler 배포 체크리스트
+
+- 인증 상태 확인: 로컬은 `npx wrangler whoami`, CI는 `CLOUDFLARE_API_TOKEN` 환경 변수가 설정됐는지 확인해요.
+- 설정 파일 점검: `wrangler.jsonc`(또는 `wrangler.toml`)의 `name`, `main`, `compatibility_date`, 바인딩 이름이 코드와 일치하는지 확인해요.
+- 로컬·드라이런 검증: `npx wrangler dev`로 주요 라우트를 확인한 뒤, `npx wrangler deploy --dry-run`으로 번들 구성을 점검해요.
+- 배포 및 로그 확인: `npx wrangler deploy` 실행 후 `npx wrangler tail`을 열어 정상 경로와 오류 경로 응답을 직접 호출해 봐요.
+
+### 환경변수(Secrets)·커스텀 도메인 빠른 FAQ
+
+- **Secrets는 어떻게 등록하나요?**: 민감하지 않은 값은 설정 파일의 `vars`에 두고, API 키 같은 민감 값은 `npx wrangler secret put KEY_NAME`으로 원격에 등록해요. 로컬 개발용 비밀 값은 `.dev.vars`에 두고 반드시 `.gitignore`에 추가해요.
+- **환경별로 Secrets를 따로 넣어야 하나요?**: 네. `--env staging`처럼 환경 섹션을 나눴다면 `npx wrangler secret put KEY_NAME --env staging`처럼 대상 환경마다 별도로 등록해야 해요.
+- **Custom Domain과 Route는 무엇이 다른가요?**: Worker에 전용 서브도메인(예: `api.example.com`)을 붙일 때는 Custom Domain을 쓰면 Cloudflare가 DNS 레코드와 TLS 인증서를 자동으로 관리해 줘요. 기존 사이트의 특정 경로 일부만 Worker로 넘길 때는 Route 패턴을 사용해요.
+
 ![cloudflare workers 배포 기초 정리 질문 카드. 사전 준비, 프로젝트 생성, 로컬 실행과 확인](/static/images/cloudflare-workers-baepo/faq.webp)
 
 ## 자주 묻는 질문

@@ -13,6 +13,8 @@ firstHand:
 
 ![ssh 키 생성 및 등록 정리: 서버 접속 준비 가이드 안내 카드. 오른쪽에는 이 글의 소제목이 있어요.](/static/images/ssh-ki-saengseong-mit-deungrok/cover.webp)
 
+> **OS별 SSH 키 생성 비교 표, `chmod 600`/`700` 권한 체크리스트, `ssh-agent` 등록 FAQ까지 한눈에 보려면** [ssh 키 생성하기 정리: ssh-keygen부터 서버 등록까지](/blog/ssh-ki-saengseonghagi) 메인 가이드를 함께 참고해 보세요.
+
 ssh 키 생성과 등록은 내 컴퓨터에서 키 쌍을 만든 뒤, 공개키만 서버의 `authorized_keys`나 Git 호스팅의 SSH 키 칸에 넣는 일이에요. 접속할 때 서버는 짧은 도전을 보내고, 비밀키로 만든 서명이 공개키와 맞으면 비밀번호 없이 로그인돼요. 확장자가 없는 비밀키는 작업 계정 홈의 `.ssh`에만 두고, `.pub` 한 줄만 밖으로 내보내요. 서버가 여러 대이거나 배포 계정이 따로 있으면 키 파일도 용도별로 나눠 두는 편이 나중에 폐기하기 쉬워요.
 
 ![ssh 키 생성 및 등록 정리: 서버 접속 준비 가이드 소제목 카드. 한눈에 보기, 키 종류와 용도 비교, 단계별 방법, 상황별 선택](/static/images/ssh-ki-saengseong-mit-deungrok/diagram.webp)
