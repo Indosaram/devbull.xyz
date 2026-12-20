@@ -55,9 +55,6 @@ function isArchiveBlog(file: {
   ) {
     return true
   }
-  if (typeof file.date === 'string' && file.date.startsWith('2026-11-02')) {
-    return true
-  }
   return false
 }
 

@@ -48,10 +48,6 @@ export function isArchivePost(post: Pick<Blog, 'slug' | 'date' | 'tags' | 'draft
   ) {
     return true
   }
-  // Bulk reference/SEO stubs generated on 2026-11-02 live in /archive, keeping primary feeds strictly first-hand
-  if (typeof post.date === 'string' && post.date.startsWith('2026-11-02')) {
-    return true
-  }
   return false
 }
 

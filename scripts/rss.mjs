@@ -30,9 +30,6 @@ function isArchivePost(post) {
   ) {
     return true
   }
-  if (typeof post.date === 'string' && post.date.startsWith('2026-11-02')) {
-    return true
-  }
   return false
 }
 
