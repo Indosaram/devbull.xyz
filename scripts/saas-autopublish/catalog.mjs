@@ -97,7 +97,9 @@ export const SAAS_CATALOG = [
 ]
 
 export function findSaasProgram(slug) {
-  const key = String(slug || '').trim().toLowerCase()
+  const key = String(slug || '')
+    .trim()
+    .toLowerCase()
   return SAAS_CATALOG.find((item) => item.slug === key) || null
 }
 

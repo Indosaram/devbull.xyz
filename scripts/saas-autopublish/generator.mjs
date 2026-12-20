@@ -34,10 +34,7 @@ export function generateSaasReviewMdx({
 
   const peers = SAAS_CATALOG.filter((p) => p.slug !== program.slug).slice(0, 2)
   const comparisonRows = [program, ...peers]
-    .map(
-      (p) =>
-        `| ${p.name} | ${p.category} | ${p.pricingTier} | ${p.bestFor} |`
-    )
+    .map((p) => `| ${p.name} | ${p.category} | ${p.pricingTier} | ${p.bestFor} |`)
     .join('\n')
 
   const body = isKo
