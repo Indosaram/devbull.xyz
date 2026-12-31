@@ -670,38 +670,38 @@ function chartLogxidePipeline() {
 // ----------------------------------------------------------- 11. ferryxCiJourney
 // Linux 8-shard integration wall time across optimization waves (seconds, warm cache).
 function chartFerryxCiJourney() {
-  const H = 294
+  const H = 300
   const rows = [
     {
       label: 'Baseline (pre-opt)',
-      sub: 'Previous origin/main',
+      sub: 'Original 8-shard integration',
       val: 1344,
       text: '1,344s (22m 24s)',
       fill: NEUTRAL,
-      op: 0.55,
+      op: 0.52,
       textFill: 'currentColor',
     },
     {
       label: 'Step 1 · Relay split',
-      sub: 'relay_two_node sharded',
+      sub: 'Split relay_two_node across shards',
       val: 1133,
       text: '1,133s (-15.7%)',
       fill: NEUTRAL,
-      op: 0.72,
+      op: 0.7,
       textFill: 'currentColor',
     },
     {
       label: 'Wave 1 · Cache & 4 cores',
-      sub: 'Skip SDK/UI + rust-cache',
+      sub: 'Skip SDK/UI + rust-cache + 4 vCPU',
       val: 461,
       text: '461s (7m 41s · -65.7%)',
       fill: ACCENT,
-      op: 0.9,
+      op: 0.88,
       textFill: 'var(--accent-primary, #b43a0c)',
     },
     {
       label: 'Wave 2 · Bottlenecks',
-      sub: 'standalone_poc + cache split',
+      sub: 'Kill 107-crate rebuild + split cache',
       val: 309,
       text: '309s (5m 09s · -77.0%)',
       fill: ACCENT,
@@ -710,7 +710,7 @@ function chartFerryxCiJourney() {
     },
     {
       label: 'Wave 3 · GHCR container',
-      sub: 'OCI zstd image (final)',
+      sub: 'Pre-baked OCI zstd image (final)',
       val: 278,
       text: '278s (4m 38s · 4.83×)',
       fill: TEAL,
@@ -718,8 +718,8 @@ function chartFerryxCiJourney() {
       textFill: 'var(--accent-secondary, #0d6e66)',
     },
   ]
-  const x0 = 198
-  const maxW = 342
+  const x0 = 204
+  const maxW = 336
   const maxVal = 1350
   let body = ''
   body += t(0, 18, 'Linux 8-Shard Integration Wall Time: Baseline to Wave 3 (541 Pass / 0 Fail)', {
@@ -727,7 +727,7 @@ function chartFerryxCiJourney() {
     weight: 700,
   })
   rows.forEach((row, i) => {
-    const y = 42 + i * 46
+    const y = 44 + i * 46
     const w = (row.val / maxVal) * maxW
     body += t(0, y + 14, row.label, { size: 12, weight: 700 })
     body += t(0, y + 29, row.sub, { size: 10.5, opacity: 0.65 })
@@ -738,12 +738,12 @@ function chartFerryxCiJourney() {
       fill: row.textFill,
     })
   })
-  body += ln(x0, 36, x0, 266, { opacity: 0.2 })
+  body += ln(x0, 38, x0, 268, { opacity: 0.22 })
   body += t(
     0,
-    286,
-    'Free GitHub Actions ubuntu-24.04 × 8 shards · warm cache · Wave 2–3 R2 sccache 100.0% hit rate',
-    { size: 10.5, opacity: 0.6 }
+    290,
+    'Free GitHub Actions ubuntu-24.04 × 8 shards · warm cache · Wave 2–3 R2 sccache 100.0% hit · Wall = queue + setup + cmd',
+    { size: 10.5, opacity: 0.62 }
   )
   return svg(
     H,
@@ -753,139 +753,215 @@ function chartFerryxCiJourney() {
 }
 
 // ----------------------------------------------------------- 12. ferryxCiArch
-// Two-track zero-cost CI architecture (Linux 8-shard container fleet + macOS cross-build fleet).
+// Two-track zero-cost CI architecture with real directional arrows and a shared cache tier.
 function chartFerryxCiArch() {
-  const H = 228
+  const H = 316
+  const arrowRight = (x1, x2, y, stroke) =>
+    `${ln(x1, y, x2 - 6, y, { stroke, width: 1.6, opacity: 0.8 })}` +
+    `<polygon points="${round(x2)},${round(y)} ${round(x2 - 7)},${round(y - 4)} ${round(
+      x2 - 7
+    )},${round(y + 4)}" fill="${stroke}" opacity="0.85"/>`
+  const biVert = (x, y1, y2, stroke) =>
+    `${ln(x, y1 + 5, x, y2 - 5, { stroke, width: 1.4, opacity: 0.65, dash: '3 3' })}` +
+    `<polygon points="${round(x)},${round(y1)} ${round(x - 3.5)},${round(y1 + 6)} ${round(
+      x + 3.5
+    )},${round(y1 + 6)}" fill="${stroke}" opacity="0.75"/>` +
+    `<polygon points="${round(x)},${round(y2)} ${round(x - 3.5)},${round(y2 - 6)} ${round(
+      x + 3.5
+    )},${round(y2 - 6)}" fill="${stroke}" opacity="0.75"/>`
+
   let body = ''
-  body += t(0, 18, '$0 Distributed CI Architecture (Linux 8-Shard Container + macOS Cross Fleet)', {
+  body += t(0, 18, '$0 Two-Track CI Architecture: Runners, Shared Cache Tier, and Outcomes', {
     size: 13,
     weight: 700,
   })
 
   // Track 1: Linux
-  body += t(0, 46, 'Linux Track · 32 vCPU / 128 GB ($0) · Wall 278s (4m 38s)', {
+  body += t(0, 44, 'Linux Integration Track · 32 vCPU / 128 GB free GHA', {
     size: 11,
     weight: 700,
     fill: 'var(--accent-secondary, #0d6e66)',
   })
-  const row1 = [
-    [0, 162, 'GHCR zstd Image', '1,033 MB · apt 0s', TEAL, 0.16, false],
-    [182, 178, 'ubuntu-24.04 × 8 Shards', 'Single integration bin', TEAL, 0.16, false],
-    [380, 186, 'R2 sccache + rust-cache', '100% hit · ctr-* keys', TEAL, 0.24, true],
-    [586, 134, '541 PASS · 0 Fail', 'Slowest job 241.3s', TEAL, 0.18, true],
-  ]
-  row1.forEach(([x, w, title, sub, col, op, em], idx) => {
-    body += r(x, 56, w, 46, { fill: col, opacity: op, rx: 4 })
-    body += t(x + w / 2, 75, title, {
-      size: 11,
-      weight: 700,
-      anchor: 'middle',
-      fill: em ? 'var(--accent-secondary, #0d6e66)' : 'currentColor',
-    })
-    body += t(x + w / 2, 91, sub, {
-      size: 10,
-      anchor: 'middle',
-      opacity: 0.72,
-    })
-    if (idx < row1.length - 1) {
-      body += ln(x + w + 3, 79, x + w + 17, 79, { stroke: TEAL, opacity: 0.65, width: 1.5 })
-    }
+  // Box L1: GHCR
+  body += `<rect x="0" y="54" width="188" height="48" rx="4" fill="${TEAL}" fill-opacity="0.12" stroke="${TEAL}" stroke-opacity="0.45" stroke-width="1"/>`
+  body += t(94, 73, 'GHCR OCI zstd Image', { size: 11, weight: 700, anchor: 'middle' })
+  body += t(94, 90, '1,033 MB · apt 0s · rustup 0.1s', {
+    size: 9.8,
+    anchor: 'middle',
+    opacity: 0.76,
   })
 
-  // Track 2: macOS
+  body += arrowRight(192, 222, 78, TEAL)
+
+  // Box L2: 8 Shards
+  body += `<rect x="226" y="54" width="276" height="48" rx="4" fill="${TEAL}" fill-opacity="0.18" stroke="${TEAL}" stroke-opacity="0.65" stroke-width="1.2"/>`
+  body += t(364, 73, 'ubuntu-24.04 × 8 Container Shards', {
+    size: 11.2,
+    weight: 700,
+    anchor: 'middle',
+    fill: 'var(--accent-secondary, #0d6e66)',
+  })
+  body += t(364, 90, '1 integration binary · 13-unit LPT balance', {
+    size: 9.8,
+    anchor: 'middle',
+    opacity: 0.8,
+  })
+
+  body += arrowRight(506, 536, 78, TEAL)
+
+  // Outcome pill L3 (distinct solid-accent left badge style via crisp double outline)
+  body += `<rect x="540" y="54" width="180" height="48" rx="6" fill="${TEAL}" fill-opacity="0.92"/>`
+  body += t(630, 74, '4m 38s wall (278s)', {
+    size: 11.5,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#ffffff',
+  })
+  body += t(630, 91, '541 pass · 0 fail · 100% sccache', {
+    size: 9.8,
+    anchor: 'middle',
+    fill: '#ffffff',
+    opacity: 0.9,
+  })
+
+  // Shared Cache Tier (middle bus)
+  body += biVert(296, 105, 134, TEAL)
+  body += biVert(432, 105, 134, TEAL)
+
+  body += `<rect x="0" y="137" width="720" height="50" rx="5" fill="${NEUTRAL}" fill-opacity="0.1" stroke="${NEUTRAL}" stroke-opacity="0.38" stroke-dasharray="4 3" stroke-width="1"/>`
+  body += t(14, 157, 'SHARED CACHE & ARTIFACT TIER ($0)', {
+    size: 9.5,
+    weight: 700,
+    opacity: 0.65,
+  })
+  body += t(14, 175, 'Cloudflare R2 Free Tier (10 GB, $0 egress): sccache 0.21.0 + fleet.tgz', {
+    size: 10.5,
+    weight: 600,
+  })
+  body += ln(446, 146, 446, 179, { opacity: 0.25 })
+  body += t(460, 157, 'GITHUB ACTIONS CACHE', { size: 9.5, weight: 700, opacity: 0.65 })
+  body += t(460, 175, 'rust-cache (ctr-linux-itest-v1) · single writer', {
+    size: 10.5,
+    weight: 600,
+  })
+
+  // Connectors from Shared Tier cleanly down to macOS Track (zero text crossing)
+  body += biVert(117, 190, 217, ACCENT)
+  body += biVert(385, 190, 217, ACCENT)
+
+  // Box M1: ARM64 Cross Builder
+  body += `<rect x="0" y="220" width="234" height="48" rx="4" fill="${ACCENT}" fill-opacity="0.14" stroke="${ACCENT}" stroke-opacity="0.55" stroke-width="1"/>`
+  body += t(117, 239, 'ubuntu-24.04-arm (1× builder)', { size: 11, weight: 700, anchor: 'middle' })
+  body += t(117, 256, 'mount --bind + fixed work-dir · 99.93% hit', {
+    size: 9.6,
+    anchor: 'middle',
+    opacity: 0.78,
+  })
+
+  body += arrowRight(238, 264, 244, ACCENT)
+
+  // Box M2: macos-26 runners
+  body += `<rect x="268" y="220" width="234" height="48" rx="4" fill="${ACCENT}" fill-opacity="0.18" stroke="${ACCENT}" stroke-opacity="0.65" stroke-width="1.2"/>`
+  body += t(385, 239, 'macos-26 × 2–3 (exec only)', {
+    size: 11,
+    weight: 700,
+    anchor: 'middle',
+    fill: 'var(--accent-primary, #b43a0c)',
+  })
+  body += t(385, 256, 'Download R2 fleet.tgz · run nextest', {
+    size: 9.8,
+    anchor: 'middle',
+    opacity: 0.8,
+  })
+
+  body += arrowRight(506, 536, 244, ACCENT)
+
+  // Outcome pill M3
+  body += `<rect x="540" y="220" width="180" height="48" rx="6" fill="${ACCENT}" fill-opacity="0.92"/>`
+  body += t(630, 240, '6m 10s Mac time', {
+    size: 11.5,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#ffffff',
+  })
+  body += t(630, 257, '11m 47s warm wall · -96.6% Mac', {
+    size: 9.6,
+    anchor: 'middle',
+    fill: '#ffffff',
+    opacity: 0.9,
+  })
+
+  // Track 2 label cleanly below boxes (zero overlap with vertical connectors)
   body += t(
     0,
-    130,
-    'macOS Track · ARM64 Cross-Build + Execution-Only Fleet ($0) · 6m 10s Mac Time',
+    286,
+    'macOS Cross-Build Track · 1× Linux ARM64 builder + 2–3× macos-26 exec runners',
     {
       size: 11,
       weight: 700,
       fill: 'var(--accent-primary, #b43a0c)',
     }
   )
-  const row2 = [
-    [0, 182, 'ubuntu-24.04-arm (1×)', 'mount --bind + work-dir', ACCENT, 0.16, false],
-    [202, 156, 'R2 Bundle (fleet.tgz)', 'Single cargo pass', ACCENT, 0.16, false],
-    [378, 188, 'macos-26 × 2–3 Runners', 'Execute only (no build)', ACCENT, 0.22, true],
-    [586, 134, '6m 10s Mac Time', '~3h → -96.6%', ACCENT, 0.18, true],
-  ]
-  row2.forEach(([x, w, title, sub, col, op, em], idx) => {
-    body += r(x, 140, w, 46, { fill: col, opacity: op, rx: 4 })
-    body += t(x + w / 2, 159, title, {
-      size: 11,
-      weight: 700,
-      anchor: 'middle',
-      fill: em ? 'var(--accent-primary, #b43a0c)' : 'currentColor',
-    })
-    body += t(x + w / 2, 175, sub, {
-      size: 10,
-      anchor: 'middle',
-      opacity: 0.72,
-    })
-    if (idx < row2.length - 1) {
-      body += ln(x + w + 3, 163, x + w + 17, 163, { stroke: ACCENT, opacity: 0.65, width: 1.5 })
-    }
-  })
 
   body += t(
     0,
-    214,
-    'Shared base: 75-crate root workspace · 95→1 integration binary · clang + mold · CGU=256 · R2 sccache 0.21.0',
+    306,
+    'Shared Cargo base: 75-crate root workspace · 95→1 integration binary · clang + mold · debug=0 · CGU=256',
     { size: 10.5, opacity: 0.62 }
   )
   return svg(
     H,
-    'Zero-cost distributed CI architecture: Linux track runs 8 GHCR zstd containers with R2 sccache and rust-cache for 541 passing tests in 278s; macOS track cross-compiles once on ubuntu-24.04-arm and ships a bundle to macos-26 runners for 6m 10s total Mac runner occupancy',
+    'Zero-cost two-track CI architecture showing Linux 8-shard GHCR zstd containers and macOS ARM64 cross-build to execution-only macos-26 runners both connected to a shared Cloudflare R2 sccache and GitHub Actions rust-cache tier',
     body
   )
 }
 
 // ----------------------------------------------------------- 13. ferryxMacosPivot
-// macOS CI 3-way comparison: direct macos-15 vs AWS KVM Spot vs Linux ARM64 cross -> macos-26.
+// Honest apples-to-apples macOS runner occupancy comparison + 11m 47s warm PR timeline breakdown.
 function chartFerryxMacosPivot() {
-  const H = 228
-  const rows = [
+  const H = 296
+  const x0 = 204
+  const maxW = 316
+  const maxMin = 185
+  let body = ''
+
+  body += t(0, 18, 'macOS Runner Occupancy (Apples-to-Apples) & Warm PR Timeline', {
+    size: 13,
+    weight: 700,
+  })
+
+  // Panel 1: Cumulative macOS runner occupancy per PR
+  body += t(0, 42, '1. Cumulative Apple Silicon runner time consumed per PR (5-Mac account cap)', {
+    size: 11,
+    weight: 700,
+    opacity: 0.8,
+  })
+
+  const occRows = [
     {
       label: 'Direct macos-15 builds',
-      sub: '9 Macs compile & test',
+      sub: '9 Mac jobs compile & test (~50m+ wall)',
       mins: 180,
-      valText: '~180 min (~3h · 5-Mac cap)',
+      valText: '~180 min (~3h · saturates cap)',
       fill: NEUTRAL,
       op: 0.55,
       textFill: 'currentColor',
     },
     {
-      label: 'AWS KVM virtual Mac',
-      sub: 'm7g.metal Spot (dropped)',
-      mins: 37,
-      valText: '~37 min (paid · GUI/clip fail)',
-      fill: ACCENT,
-      op: 0.72,
-      textFill: 'var(--accent-primary, #b43a0c)',
-    },
-    {
       label: 'ARM64 cross → macos-26',
-      sub: '1 Linux build + Mac exec',
-      mins: 6.2,
+      sub: '2–3 Macs execute prebuilt fleet.tgz',
+      mins: 6.17,
       valText: '6m 10s ($0 · -96.6% · 0 fail)',
       fill: TEAL,
       op: 1,
       textFill: 'var(--accent-secondary, #0d6e66)',
     },
   ]
-  const x0 = 198
-  const maxW = 280
-  const maxVal = 185
-  let body = ''
-  body += t(0, 18, 'Total macOS Runner Occupancy by CI Architecture (Measured)', {
-    size: 13,
-    weight: 700,
-  })
-  rows.forEach((row, i) => {
-    const y = 44 + i * 48
-    const w = Math.max(8, (row.mins / maxVal) * maxW)
-    body += t(0, y + 14, row.label, { size: 12, weight: 700 })
-    body += t(0, y + 29, row.sub, { size: 10.5, opacity: 0.65 })
+  occRows.forEach((row, i) => {
+    const y = 52 + i * 48
+    const w = Math.max(12, (row.mins / maxMin) * maxW)
+    body += t(0, y + 14, row.label, { size: 11.8, weight: 700 })
+    body += t(0, y + 29, row.sub, { size: 10.2, opacity: 0.65 })
     body += r(x0, y + 4, w, 22, { fill: row.fill, opacity: row.op, rx: 2 })
     body += t(x0 + w + 8, y + 19, row.valText, {
       size: 11.5,
@@ -893,23 +969,70 @@ function chartFerryxMacosPivot() {
       fill: row.textFill,
     })
   })
-  body += ln(x0, 38, x0, 182, { opacity: 0.2 })
-  body += r(0, 194, 720, 28, { fill: NEUTRAL, opacity: 0.1, rx: 4 })
+  body += ln(x0, 48, x0, 144, { opacity: 0.22 })
+
+  // Dropped detour note (honestly separated from GHA Mac occupancy metric)
+  body += `<rect x="0" y="154" width="720" height="32" rx="4" fill="${ACCENT}" fill-opacity="0.1" stroke="${ACCENT}" stroke-opacity="0.32" stroke-width="1"/>`
   body += t(
     12,
+    174,
+    'Dropped detour · AWS m7g.metal Spot KVM: ~37m host ($0.48–$1.00/hr), GUI & clipboard tests failed → deleted ($0)',
+    { size: 10.2, weight: 600, fill: 'var(--accent-primary, #b43a0c)' }
+  )
+
+  // Panel 2: Inside the 11m 47s warm PR wall time
+  body += t(
+    0,
     212,
-    'Inflection point: pinning macos-cross-action work-dir lifted R2 sccache from 0% → 99.93% · AWS deleted ($0)',
-    { size: 11, weight: 600, opacity: 0.85 }
+    '2. Inside the 11m 47s (707s) warm PR wall time on the final cross-build fleet',
+    {
+      size: 11,
+      weight: 700,
+      fill: 'var(--accent-secondary, #0d6e66)',
+    }
+  )
+  // Stacked bar: ~520s Linux ARM64 cross-build + R2 upload -> ~187s parallel macos-26 execution
+  const barW = 720
+  const buildFrac = 520 / 707
+  const execFrac = 187 / 707
+  const bw1 = barW * buildFrac - 2
+  const bw2 = barW * execFrac - 2
+  body += r(0, 222, bw1, 34, { fill: ACCENT, opacity: 0.9, rx: 3 })
+  body += t(bw1 / 2, 243, '1× ubuntu-24.04-arm cross-build + R2 bundle (~8.5m · 99.93% sccache)', {
+    size: 10.8,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#ffffff',
+  })
+  body += r(bw1 + 4, 222, bw2, 34, { fill: TEAL, opacity: 0.95, rx: 3 })
+  body += t(bw1 + 4 + bw2 / 2, 243, 'macos-26 exec (~3m)', {
+    size: 10.5,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#ffffff',
+  })
+
+  body += t(
+    0,
+    274,
+    '2–3 macos-26 runners execute in parallel (~3m wall = 6m 10s cumulative Mac time); cold cache wall is ~26m.',
+    { size: 10.5, opacity: 0.65 }
+  )
+  body += t(
+    0,
+    290,
+    'Inflection point: pinning macos-cross-action work-dir lifted R2 sccache from 0% → 99.93%.',
+    { size: 10.5, weight: 600, opacity: 0.78 }
   )
   return svg(
     H,
-    'macOS runner occupancy comparison: direct macos-15 builds took roughly 180 minutes, AWS m7g.metal Spot virtual Mac took 37 minutes with GUI failures, and free Linux ARM64 cross-compilation feeding macos-26 execution runners cut Mac occupancy to 6 minutes 10 seconds with zero failures',
+    'macOS runner occupancy drops from roughly 180 minutes across 9 direct macos-15 builds to 6 minutes 10 seconds on execution-only macos-26 runners fed by a single free ubuntu-24.04-arm cross-builder, delivering an 11m 47s warm PR wall time after dropping the paid AWS m7g.metal Spot KVM experiment',
     body
   )
 }
 
 // ----------------------------------------------------------- 14. ferryxShardBalance
-// Per-shard cmd_seconds: Wave 1 (fleet-my7a5u75, 141..254s) vs Wave 3 (fleet-my7zt9hm, 102..132s).
+// Per-shard cmd_seconds: Wave 1 (141..254s) vs Wave 3 (102..132s) with zero dashed-line text collision.
 function chartFerryxShardBalance() {
   const shards = [
     { id: 'itest-0', w1: 220, w3: 128 },
@@ -922,208 +1045,258 @@ function chartFerryxShardBalance() {
     { id: 'itest-7', w1: 254, w3: 123 },
   ]
   const x0 = 64
-  const maxW = 456
+  const maxW = 468
   const maxVal = 270
   const xOf = (v) => x0 + (v / maxVal) * maxW
-  const H = 320
+  const H = 352
   let body = ''
-  body += t(0, 18, 'Per-Shard cmd_seconds: Wave 1 (141–254s) vs Wave 3 (102–132s)', {
+  body += t(0, 18, 'Per-Shard cmd_seconds (Compile + Test): Wave 1 vs Wave 3', {
     size: 13,
     weight: 700,
   })
   // Legend
   body += r(0, 30, 10, 10, { fill: NEUTRAL, opacity: 0.55, rx: 2 })
-  body += t(16, 39, 'Wave 1 (fleet-my7a5u75 · warm)', { size: 11, opacity: 0.78 })
-  body += r(220, 30, 10, 10, { fill: TEAL, rx: 2 })
-  body += t(236, 39, 'Wave 3 (fleet-my7zt9hm · warm · mean 122s)', {
+  body += t(16, 39, 'Wave 1 warm (141–254s · 113s spread)', { size: 11, opacity: 0.78 })
+  body += r(262, 30, 10, 10, { fill: TEAL, rx: 2 })
+  body += t(278, 39, 'Wave 3 warm (102–132s · 122s mean)', {
     size: 11,
     weight: 600,
     fill: 'var(--accent-secondary, #0d6e66)',
   })
 
-  // Mean dashed line for Wave 3 (122s)
+  // Draw dashed mean line FIRST (behind bars) so it never cuts across labels
   const meanX = xOf(122)
-  body += ln(meanX, 50, meanX, 276, { stroke: TEAL, opacity: 0.3, dash: '4 4', width: 1.5 })
-  body += t(meanX, 291, 'Wave 3 mean 122s', {
+  body += ln(meanX, 50, meanX, 306, { stroke: TEAL, opacity: 0.35, dash: '4 4', width: 1.5 })
+  body += t(meanX, 321, 'Wave 3 mean 122s', {
     size: 10.5,
-    weight: 600,
+    weight: 700,
     anchor: 'middle',
     fill: 'var(--accent-secondary, #0d6e66)',
   })
 
   shards.forEach((s, i) => {
-    const y = 54 + i * 28
-    body += t(0, y + 16, s.id, { size: 11.5, weight: 700 })
-    // Wave 1 bar (top, 10px)
+    const y = 54 + i * 31
+    body += t(0, y + 18, s.id, { size: 11.5, weight: 700 })
+    // Wave 1 bar (top, 11px)
     const w1 = (s.w1 / maxVal) * maxW
-    body += r(x0, y + 1, w1, 10, {
+    body += r(x0, y + 1, w1, 11, {
       fill: s.id === 'itest-7' ? ACCENT : NEUTRAL,
-      opacity: s.id === 'itest-7' ? 0.85 : 0.48,
+      opacity: s.id === 'itest-7' ? 0.9 : 0.48,
       rx: 2,
     })
     body += t(
       x0 + w1 + 6,
-      y + 10,
-      `${s.w1}s${s.id === 'itest-7' ? ' (standalone_poc spike)' : ''}`,
+      y + 10.5,
+      `${s.w1}s${s.id === 'itest-7' ? ' (107-crate standalone_poc spike)' : ''}`,
       {
-        size: 10,
+        size: 10.2,
         weight: s.id === 'itest-7' ? 700 : 400,
         fill: s.id === 'itest-7' ? 'var(--accent-primary, #b43a0c)' : 'currentColor',
-        opacity: s.id === 'itest-7' ? 1 : 0.7,
+        opacity: s.id === 'itest-7' ? 1 : 0.72,
       }
     )
-    // Wave 3 bar (bottom, 11px)
+    // Wave 3 bar (bottom, 14px) with crisp white label INSIDE the bar so nothing crosses the 122s mean line
     const w3 = (s.w3 / maxVal) * maxW
-    body += r(x0, y + 13, w3, 11, { fill: TEAL, rx: 2 })
-    body += t(x0 + w3 + 6, y + 22, `${s.w3}s`, {
+    body += r(x0, y + 14, w3, 14, { fill: TEAL, rx: 2 })
+    body += t(x0 + w3 - 7, y + 24.5, `${s.w3}s`, {
       size: 10.5,
       weight: 700,
-      fill: 'var(--accent-secondary, #0d6e66)',
+      anchor: 'end',
+      fill: '#ffffff',
     })
   })
-  body += ln(x0, 50, x0, 276, { opacity: 0.2 })
+  body += ln(x0, 50, x0, 306, { opacity: 0.22 })
   body += t(
     0,
-    312,
-    'After prebuilding standalone_poc (8s) + splitting linux-itest-v1 cache + 13-unit LPT relay balancing: <30s spread',
-    { size: 10.5, opacity: 0.6 }
+    343,
+    'Prebuilding standalone_poc (8s) + splitting linux-itest-v1 cache + 13-unit LPT relay balancing cut shard spread from 113s to 30s.',
+    { size: 10.5, opacity: 0.62 }
   )
   return svg(
     H,
-    'Per-shard command duration across 8 integration shards: Wave 1 ranged from 141s to 254s with an itest-7 standalone_poc spike; Wave 3 converged to 102s to 132s with a 122s mean',
+    'Per-shard compile and test duration across 8 integration shards: Wave 1 ranged from 141s to 254s with an itest-7 standalone_poc spike; Wave 3 converged to 102s through 132s with a 122s mean and 30s spread',
     body
   )
 }
 
 // ----------------------------------------------------------- 15. ferryxPrepStack
-// Runner setup breakdown (itest-6): Host VM 154s vs GHCR zstd container 110.9s.
+// Exact runner setup breakdown on slowest shard itest-6 + gzip vs zstd pull inset.
 function chartFerryxPrepStack() {
-  const H = 228
+  const H = 310
   const maxVal = 160
-  const x0 = 0
   const scale = 720 / maxVal
   let body = ''
-  body += t(0, 18, 'Inside Runner Setup Time (Slowest Shard itest-6: 154s → 110.9s)', {
+  body += t(0, 18, 'Slowest Shard (itest-6) Setup Breakdown & Why OCI zstd Beat gzip', {
     size: 13,
     weight: 700,
   })
 
-  // Row 1: Before (Host VM 154s)
-  body += t(0, 44, 'Before · Host VM (b689bf9ab) — 154s setup + 134s run = 294s job', {
-    size: 11.5,
+  // Row 1: Before (Host VM: 155s setup + 134s run + 5s post = 294s job)
+  body += t(0, 44, 'Before · Host VM — 155s setup + 134s run + 5s post = 294s job', {
+    size: 11.3,
     weight: 700,
-    opacity: 0.85,
+    opacity: 0.88,
   })
   const beforeSegs = [
-    { label: 'apt 59s', v: 59, fill: ACCENT, op: 0.95, textFill: '#fff' },
-    { label: '12s', v: 12, fill: ACCENT, op: 0.68, textFill: '#fff' },
-    { label: '', v: 7, fill: ACCENT, op: 0.45, textFill: '#fff' },
-    { label: 'rust-cache 44s', v: 44, fill: NEUTRAL, op: 0.72, textFill: '#fff' },
-    { label: '13s', v: 13, fill: NEUTRAL, op: 0.5, textFill: 'currentColor' },
-    { label: 'aux 19s', v: 19, fill: NEUTRAL, op: 0.34, textFill: 'currentColor' },
+    { label: 'apt 59s', v: 59, fill: ACCENT, op: 0.96, textFill: '#fff' },
+    { label: 'rust 12s', v: 12, fill: ACCENT, op: 0.72, textFill: '#fff' },
+    { label: '7s', v: 7, fill: ACCENT, op: 0.52, textFill: '#fff' },
+    { label: 'rust-cache 44s', v: 44, fill: NEUTRAL, op: 0.8, textFill: '#fff' },
+    { label: 'git 13s', v: 13, fill: NEUTRAL, op: 0.62, textFill: '#fff' },
+    { label: 'aux 20s', v: 20, fill: NEUTRAL, op: 0.48, textFill: '#fff' },
   ]
-  let bx = x0
+  let bx = 0
   beforeSegs.forEach((seg) => {
     const w = seg.v * scale - 1.5
     body += r(bx, 52, w, 32, { fill: seg.fill, opacity: seg.op, rx: 2 })
-    if (seg.label) {
-      body += t(bx + w / 2, 72, seg.label, {
-        size: 10.5,
-        weight: 700,
-        anchor: 'middle',
-        fill: seg.textFill,
-      })
-    }
+    body += t(bx + w / 2, 72, seg.label, {
+      size: seg.v <= 12 ? 9.5 : 10.5,
+      weight: 700,
+      anchor: 'middle',
+      fill: seg.textFill,
+    })
     bx += seg.v * scale
   })
-  body += t(0, 99, '78s eliminated installation tax (apt 59s + rustup 12s + farm-tools 7s)', {
+  body += t(0, 99, '78s eliminated install tax: apt 59s + rustup 12s + farm-tools 7s', {
     size: 10.5,
     weight: 600,
     fill: 'var(--accent-primary, #b43a0c)',
   })
 
-  // Row 2: After (GHCR zstd container 110.9s)
-  body += t(
-    0,
-    128,
-    'After · GHCR zstd Container (d25e484ff) — 110.9s setup + 131s run = 241.3s job (-52.7s)',
-    {
-      size: 11.5,
-      weight: 700,
-      fill: 'var(--accent-secondary, #0d6e66)',
-    }
-  )
+  // Row 2: After (GHCR zstd Container: 111s setup + 130s run = 241s job)
+  body += t(0, 128, 'After · GHCR zstd Container — 111s setup + 130s run = 241s job (-53s)', {
+    size: 11.3,
+    weight: 700,
+    fill: 'var(--accent-secondary, #0d6e66)',
+  })
   const afterSegs = [
-    { label: 'zstd pull 44.0s', v: 44.0, fill: TEAL, op: 0.95, textFill: '#fff' },
-    { label: 'rust-cache 39.9s', v: 39.9, fill: NEUTRAL, op: 0.72, textFill: '#fff' },
-    { label: '9.4', v: 9.4, fill: NEUTRAL, op: 0.5, textFill: 'currentColor' },
-    { label: 'aux 17.6s', v: 17.6, fill: NEUTRAL, op: 0.34, textFill: 'currentColor' },
+    { label: 'zstd pull 44s', v: 44, fill: TEAL, op: 0.96, textFill: '#fff' },
+    { label: 'rust-cache 40s', v: 40, fill: NEUTRAL, op: 0.8, textFill: '#fff' },
+    { label: 'git 9s', v: 9, fill: NEUTRAL, op: 0.62, textFill: '#fff' },
+    { label: 'aux 18s', v: 18, fill: NEUTRAL, op: 0.48, textFill: '#fff' },
   ]
-  let ax = x0
+  let ax = 0
   afterSegs.forEach((seg) => {
     const w = seg.v * scale - 1.5
     body += r(ax, 136, w, 32, { fill: seg.fill, opacity: seg.op, rx: 2 })
-    if (seg.label) {
-      body += t(ax + w / 2, 156, seg.label, {
-        size: 10.5,
-        weight: 700,
-        anchor: 'middle',
-        fill: seg.textFill,
-      })
-    }
+    body += t(ax + w / 2, 156, seg.label, {
+      size: seg.v <= 10 ? 9.5 : 10.5,
+      weight: 700,
+      anchor: 'middle',
+      fill: seg.textFill,
+    })
     ax += seg.v * scale
   })
-  // Saved space highlight bar
-  const savedW = (154 - 110.9) * scale
-  body += r(ax + 4, 136, savedW - 6, 32, { fill: TEAL, opacity: 0.12, rx: 2 })
-  body += t(ax + 4 + (savedW - 6) / 2, 156, '-43.1s saved', {
+  const savedW = (155 - 111) * scale
+  body += `<rect x="${round(ax + 4)}" y="136" width="${round(
+    savedW - 5
+  )}" height="32" rx="2" fill="${TEAL}" fill-opacity="0.16" stroke="${TEAL}" stroke-opacity="0.55" stroke-dasharray="4 3" stroke-width="1"/>`
+  body += t(ax + 4 + (savedW - 5) / 2, 156, '-44s setup saved', {
     size: 11,
     weight: 700,
     anchor: 'middle',
     fill: 'var(--accent-secondary, #0d6e66)',
   })
 
-  // Legend row
-  const legend = [
-    { x: 0, c: ACCENT, op: 0.95, label: 'Removed (apt 0s · rustup 0.1s · tools 0s)' },
-    { x: 248, c: TEAL, op: 0.95, label: 'GHCR zstd pull (25.9–44.0s)' },
-    { x: 448, c: NEUTRAL, op: 0.72, label: 'Fixed floor (rust-cache · checkout · ui)' },
-  ]
-  legend.forEach((item) => {
-    body += r(item.x, 186, 10, 10, { fill: item.c, opacity: item.op, rx: 2 })
-    body += t(item.x + 15, 195, item.label, { size: 10.5, opacity: 0.8 })
-  })
+  // Inset: Why gzip vs zstd mattered (network download vs single-threaded decompression)
+  body += ln(0, 186, 720, 186, { opacity: 0.16 })
   body += t(
     0,
-    220,
-    '8-shard mean container init 39.3s (min itest-3 25.9s) · compressed image 1,168 MB (gzip) → 1,033 MB (zstd)',
-    { size: 10.5, opacity: 0.6 }
+    206,
+    'Why OCI zstd mattered: 77% of gzip pull time was single-threaded CPU decompression',
+    {
+      size: 11.2,
+      weight: 700,
+    }
+  )
+  const gzScale = 440 / 46
+  // gzip row
+  body += t(0, 232, 'gzip (1,093 MB)', { size: 11, weight: 700 })
+  body += r(132, 218, 8.9 * gzScale - 1.5, 22, { fill: NEUTRAL, opacity: 0.72, rx: 2 })
+  body += t(132 + (8.9 * gzScale) / 2, 233, '8.9s net', {
+    size: 9.8,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#fff',
+  })
+  body += r(132 + 8.9 * gzScale, 218, 31.8 * gzScale, 22, { fill: ACCENT, opacity: 0.92, rx: 2 })
+  body += t(132 + (8.9 + 31.8 / 2) * gzScale, 233, '31.8s single-thread gunzip', {
+    size: 10.2,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#fff',
+  })
+  body += t(132 + 41.5 * gzScale + 8, 233, '41.5s total', {
+    size: 10.8,
+    weight: 700,
+    fill: 'var(--accent-primary, #b43a0c)',
+  })
+
+  // zstd row
+  body += t(0, 266, 'OCI zstd (1,033 MB)', {
+    size: 11,
+    weight: 700,
+    fill: 'var(--accent-secondary, #0d6e66)',
+  })
+  // Show min-to-max band (25.9s .. 44.0s) with 39.3s mean bar
+  body += r(132, 252, 44.0 * gzScale, 22, { fill: TEAL, opacity: 0.22, rx: 2 })
+  body += r(132, 252, 39.3 * gzScale, 22, { fill: TEAL, opacity: 0.94, rx: 2 })
+  body += ln(132 + 25.9 * gzScale, 249, 132 + 25.9 * gzScale, 277, {
+    stroke: '#ffffff',
+    width: 1.5,
+    opacity: 0.85,
+  })
+  body += t(132 + 12.9 * gzScale, 267, 'min 25.9s', {
+    size: 9.8,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#fff',
+  })
+  body += t(132 + 32.6 * gzScale, 267, 'mean 39.3s', {
+    size: 9.8,
+    weight: 700,
+    anchor: 'middle',
+    fill: '#fff',
+  })
+  body += t(132 + 44.0 * gzScale + 8, 267, '25.9–44.0s (incl. nodejs)', {
+    size: 10.8,
+    weight: 700,
+    fill: 'var(--accent-secondary, #0d6e66)',
+  })
+
+  body += t(
+    0,
+    300,
+    'Exact itest-6 times: Before 155s (59+12+7+44+13+20) + 134s + 5s = 294s · After 110.9s (44.0+39.9+9.4+17.6) + 130.4s = 241.3s.',
+    { size: 10.2, opacity: 0.62 }
   )
   return svg(
     H,
-    'Runner setup time breakdown on itest-6: Host VM spent 154s including 59s apt-get, 12s rustup, and 7s farm-tools; GHCR zstd container spent 110.9s with 0s apt-get and 44s zstd pull, cutting total job time from 294s to 241.3s',
+    'Slowest shard itest-6 setup time drops from 155s to 111s (total job 294s to 241s) after replacing 78s of apt, rustup, and tool installs with a 44s OCI zstd container pull; inset shows gzip spent 31.8s of 41.5s on single-threaded CPU decompression versus 25.9 to 44.0s for zstd',
     body
   )
 }
 
 // ----------------------------------------------------------- 16. ferryxSingleVsShard
-// Single runner vs 8-shard free GHA vs dedicated always-on host (stacked: prep / compile / test).
+// Single runner vs 8-shard free GHA vs always-on host, explicitly splitting setup (111s) and GHA queue (36s).
 function chartFerryxSingleVsShard() {
-  const H = 226
+  const H = 250
   const rows = [
     {
       label: 'Free GHA Single Runner',
-      sub: '4 vCPU / 16 GB ($0)',
-      prep: 110,
+      sub: '4 vCPU / 16 GB ($0 · ~10 billed min)',
+      setup: 111,
+      queue: 0,
       comp: 90,
       test: 423,
-      totalText: '~623s+ (10m+)',
+      totalText: '~624s (10m 24s+)',
       em: false,
     },
     {
       label: 'Free GHA 8 Shards (Now)',
-      sub: '32 vCPU / 128 GB ($0)',
-      prep: 147,
+      sub: '32 vCPU / 128 GB ($0 public · ~32 min)',
+      setup: 111,
+      queue: 36,
       comp: 76,
       test: 55,
       totalText: '278s (4m 38s · measured)',
@@ -1131,16 +1304,17 @@ function chartFerryxSingleVsShard() {
     },
     {
       label: 'Always-On Dedicated Host',
-      sub: '16–32 cores (paid/owned)',
-      prep: 0,
+      sub: '16–32 cores (paid · warm NVMe target/)',
+      setup: 0,
+      queue: 0,
       comp: 20,
       test: 70,
-      totalText: '~90s (1–2m · est.)',
+      totalText: '20s + 70s = ~90s (est.)',
       em: false,
     },
   ]
-  const x0 = 186
-  const maxW = 370
+  const x0 = 210
+  const maxW = 342
   const maxVal = 640
   const scale = maxW / maxVal
   let body = ''
@@ -1149,50 +1323,61 @@ function chartFerryxSingleVsShard() {
     weight: 700,
   })
   // Legend
-  body += r(0, 30, 10, 10, { fill: NEUTRAL, opacity: 0.65, rx: 2 })
-  body += t(15, 39, 'Setup, cache & dispatch', { size: 10.5, opacity: 0.8 })
-  body += r(176, 30, 10, 10, { fill: ACCENT, opacity: 0.85, rx: 2 })
-  body += t(191, 39, 'Compile & link', { size: 10.5, opacity: 0.8 })
-  body += r(296, 30, 10, 10, { fill: TEAL, rx: 2 })
-  body += t(311, 39, 'Pure test exec (423s total)', { size: 10.5, opacity: 0.8 })
+  body += r(0, 30, 10, 10, { fill: NEUTRAL, opacity: 0.78, rx: 2 })
+  body += t(15, 39, 'Setup & cache', { size: 10.5, opacity: 0.82 })
+  body += r(112, 30, 10, 10, { fill: NEUTRAL, opacity: 0.42, rx: 2 })
+  body += t(127, 39, 'GHA queue/dispatch', { size: 10.5, opacity: 0.82 })
+  body += r(258, 30, 10, 10, { fill: ACCENT, opacity: 0.9, rx: 2 })
+  body += t(273, 39, 'Compile & link', { size: 10.5, opacity: 0.82 })
+  body += r(374, 30, 10, 10, { fill: TEAL, rx: 2 })
+  body += t(389, 39, 'Pure test exec (423s total)', { size: 10.5, opacity: 0.82 })
 
   rows.forEach((row, i) => {
-    const y = 56 + i * 48
+    const y = 58 + i * 50
     body += t(0, y + 14, row.label, {
-      size: 12,
+      size: 11.8,
       weight: 700,
       fill: row.em ? 'var(--accent-secondary, #0d6e66)' : 'currentColor',
     })
-    body += t(0, y + 29, row.sub, { size: 10.5, opacity: 0.65 })
+    body += t(0, y + 29, row.sub, { size: 10, opacity: 0.65 })
     let x = x0
-    if (row.prep > 0) {
-      const wp = row.prep * scale
-      body += r(x, y + 5, wp - 1, 20, { fill: NEUTRAL, opacity: 0.65, rx: 2 })
-      if (wp >= 46) {
-        body += t(x + wp / 2, y + 19, `${row.prep}s`, {
-          size: 10,
-          weight: 700,
-          anchor: 'middle',
-          fill: '#fff',
-        })
-      }
-      x += wp
+    if (row.setup > 0) {
+      const ws = row.setup * scale
+      body += r(x, y + 5, ws - 1, 22, { fill: NEUTRAL, opacity: 0.78, rx: 2 })
+      body += t(x + ws / 2, y + 20, `${row.setup}s`, {
+        size: 10,
+        weight: 700,
+        anchor: 'middle',
+        fill: '#fff',
+      })
+      x += ws
+    }
+    if (row.queue > 0) {
+      const wq = row.queue * scale
+      body += r(x, y + 5, wq - 1, 22, { fill: NEUTRAL, opacity: 0.42, rx: 2 })
+      body += t(x + wq / 2, y + 20, `${row.queue}`, {
+        size: 9.2,
+        weight: 700,
+        anchor: 'middle',
+        fill: 'currentColor',
+      })
+      x += wq
     }
     const wc = row.comp * scale
-    body += r(x, y + 5, wc - 1, 20, { fill: ACCENT, opacity: 0.85, rx: 2 })
-    if (wc >= 38) {
-      body += t(x + wc / 2, y + 19, `${row.comp}s`, {
+    body += r(x, y + 5, Math.max(8, wc - 1), 22, { fill: ACCENT, opacity: 0.9, rx: 2 })
+    if (wc >= 28) {
+      body += t(x + wc / 2, y + 20, `${row.comp}s`, {
         size: 10,
         weight: 700,
         anchor: 'middle',
         fill: '#fff',
       })
     }
-    x += wc
+    x += Math.max(9, wc)
     const wt = row.test * scale
-    body += r(x, y + 5, wt, 20, { fill: TEAL, rx: 2 })
-    if (wt >= 30) {
-      body += t(x + wt / 2, y + 19, `${row.test}s`, {
+    body += r(x, y + 5, wt, 22, { fill: TEAL, rx: 2 })
+    if (wt >= 26) {
+      body += t(x + wt / 2, y + 20, `${row.test}s`, {
         size: 10,
         weight: 700,
         anchor: 'middle',
@@ -1200,22 +1385,28 @@ function chartFerryxSingleVsShard() {
       })
     }
     x += wt
-    body += t(x + 8, y + 19, row.totalText, {
-      size: 11.5,
+    body += t(x + 8, y + 20, row.totalText, {
+      size: 11.2,
       weight: 700,
       fill: row.em ? 'var(--accent-secondary, #0d6e66)' : 'currentColor',
     })
   })
-  body += ln(x0, 50, x0, 198, { opacity: 0.2 })
+  body += ln(x0, 52, x0, 206, { opacity: 0.22 })
   body += t(
     0,
-    218,
-    '8 shards compress pure test time 423s → 55s; half of the remaining 4m 38s is ephemeral VM + 1.4 GB cache floor.',
-    { size: 10.5, opacity: 0.62 }
+    226,
+    '8 shards compress test execution 423s → 55s, leaving 111s setup + 36s dispatch = 147s (53% of wall) as the ephemeral VM floor.',
+    { size: 10.2, opacity: 0.65 }
+  )
+  body += t(
+    0,
+    242,
+    'Private-repo caveat: 8 shards win wall time 2.2× but consume ~3.2× more billed runner-minutes (~32m vs ~10m on 1 runner).',
+    { size: 10.2, weight: 600, opacity: 0.78 }
   )
   return svg(
     H,
-    'Free GitHub Actions single runner versus 8 shards versus always-on host: single free runner takes over 623s, 8 free container shards measure 278s, and a dedicated always-on server with persistent target disk takes roughly 90s',
+    'Free GitHub Actions single runner takes about 624s versus 278s on 8 free container shards (111s setup plus 36s queue plus 76s compile and link plus 55s test execution) versus an estimated 90s on an always-on dedicated server with warm NVMe target disk',
     body
   )
 }

@@ -1,7 +1,7 @@
 ---
 title: 'Cutting a 75-Crate Rust CI from 22 Minutes to 4m 38s on Free GitHub Actions'
-description: 'How we drove 8-shard Linux integration tests from 22m 24s to 4m 38s with a free GHCR OCI zstd container, cut macOS runner occupancy from ~3 hours to 6m 10s via Linux ARM64 cross-builds, and mapped the physical floor of ephemeral runners.'
-summary: 'A field report from Ferryx (75-crate Rust/Tauri workspace with Zig/Ghostty, FFmpeg, WebRTC, and React): fixing hidden nested cargo rebuilds and rust-cache wipeouts, debugging six real GHCR zstd container traps, and replacing AWS virtual Macs with free ubuntu-24.04-arm cross-builds.'
+description: 'How we pushed a 75-crate Rust/Tauri workspace to the physical floor of free GitHub Actions: 22m 24s to 4m 38s across 8 Linux OCI zstd containers, and 3 hours to 6m 10s of macOS runner time via free Linux ARM64 cross-builds.'
+summary: 'After GitHub declined to raise our 5-Mac concurrency cap and an AWS KVM virtual Mac experiment failed, we drove 8-shard Linux integration from 22m 24s to 4m 38s and macOS occupancy from 3 hours to 6m 10s at $0 — fixing 107-crate nested rebuilds, rust-cache wipeouts, single-threaded gzip container stalls, an .init_array git safe.directory bug, and a 0% to 99.93% sccache path trap.'
 date: '2026-12-31'
 lastmod: '2026-12-31'
 lang: en
@@ -9,55 +9,81 @@ tags: ['Rust', 'GitHub Actions', 'CI/CD', 'Docker', 'Performance', 'sccache']
 authors: ['default']
 firstHand:
   type: measurement
-  evidence: 'Measured on public Indosaram/ferryx (origin/main d25e484ff) across free GitHub Actions ubuntu-24.04 × 8 shards (541 pass, 0 fail, 10 ignored, 0 retries) and ubuntu-24.04-arm -> macos-26 fleet runs (fleet-my7a5u75, fleet-my7iid3z, fleet-my7zt9hm).'
+  evidence: 'Measured on public Indosaram/ferryx (origin/main d25e484ff) across free GitHub Actions ubuntu-24.04 × 8 shards (541 pass, 0 fail, 10 ignored, 0 retries) and ubuntu-24.04-arm -> macos-26 fleet runs.'
 sources:
   - https://github.com/Indosaram/ferryx
+  - https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/workflows/farm-test.yml
+  - https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/actions/setup-macos-cross/action.yml
+  - https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/docker/ferryx-ci.Dockerfile
 ---
 
-[Ferryx](https://github.com/Indosaram/ferryx) is a 75-crate Rust/Tauri workspace bundling Zig (`libghostty-vt`), FFmpeg, WebRTC audio processing, and a React frontend. On free GitHub Actions, full integration CI started at **22m 24s** wall time on Linux (8 shards) and **~3 hours** of cumulative macOS runner occupancy.
+[Ferryx](https://github.com/Indosaram/ferryx) is a 75-crate Rust/Tauri workspace bundling Zig (`libghostty-vt`), FFmpeg, WebRTC audio processing, and a React frontend. Two months ago, every PR hit two walls on free GitHub Actions:
 
-With **$0 in extra server spend** (public GitHub Actions runners, public GHCR, and one shared Cloudflare R2 `sccache` bucket), four measured passes brought those numbers down to:
+1. **Linux integration took 22m 24s** across 8 parallel runners, and randomly spiked another 7 minutes whenever a cache race wiped 990 crates.
+2. **macOS CI burned roughly 3 hours of Apple Silicon runner time per PR** against GitHub's hard **5-Mac concurrency cap** (which stays at 5 even on Pro — we asked GitHub Support `#5217492` to raise it and were declined). Open two PRs and macOS queued for an hour.
+
+We tried buying our way out with an **AWS `m7g.metal` Spot instance running virtualized macOS under KVM**. It cost \$0.48–\$1.00/hr, took 37 minutes, and failed real graphics and clipboard tests. We deleted every AWS instance, AMI, and S3 image and went back to `$0`: public GitHub Actions runners, public GHCR, and one shared Cloudflare R2 bucket (free tier: 10 GB storage, `$0` egress).
+
+Four measured passes later, without paying for a single build server:
 
 - **Linux 8-shard integration (541 tests, 0 failures):** `22m 24s (1,344s)` → **`4m 38s (278s)`** (`-79.3%`, 4.83×)
-- **macOS runner occupancy:** `~3 hours` → **`6m 10s`** (`-96.6%`, 0 failures)
+- **macOS runner occupancy:** roughly `3 hours` → **`6m 10s`** (`-96.6%`, `11m 47s` warm PR wall time, 0 failures)
 
 <figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
   <Chart id="ferryxCiJourney" />
   <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-    Measured wall-clock times across 8 free ubuntu-24.04 shards (warm cache). Wave 3
-    (fleet-my7zt9hm) was A/B tested on the exact same commit and 541-test set as Wave 2 (b689bf9ab)
-    with only the container workflow files layered on top.
+    Measured wall-clock times across 8 free ubuntu-24.04 shards (warm cache, 541 passing tests).
+    Wave 3 was A/B tested on the exact same commit and test set as Wave 2, layering only the
+    container workflow files on top.
   </figcaption>
 </figure>
 
-Everything below sticks to measured numbers, the exact failure modes that cost us hours, and snippets you can drop straight into a large Rust repo. Free GitHub Actions minutes and free GHCR storage/egress apply because `Indosaram/ferryx` is a public repository; private repos face different quota math, though every technical bottleneck is identical.
+Before diving in, two honest boundaries matter if you plan to copy this:
+
+- **Three time layers appear throughout the charts:** `wall time (278s)` = GitHub Actions queue/dispatch (`36s`) + in-runner setup (`111s`) + `cmd_seconds` (`131s`, split into `76s` compile/link + `55s` test execution). Keeping those layers separate is how we found where the minutes were actually hiding.
+- **Public vs. private repo math:** `$0` works because `Indosaram/ferryx` is public (free Actions minutes, free GHCR storage/egress, and Cloudflare R2's 10 GB free tier). On a **private repo**, 8 parallel shards cut wall time 2.2× versus one runner (`4m 38s` vs `10m 24s`), but consume **3.2× more billed runner-minutes** (roughly 32 min vs 10 min per PR). Every caching, linking, and cross-build fix still pays for itself on private repos — only the shard count changes.
 
 ## 1. Fix the Link Graph Before Touching Cache
 
-Adding remote caching to a broken Cargo graph just caches redundant work faster. Before tuning runners, we fixed four structural defaults across the repo (`c1124c7bb`, `da904463b`):
+Adding remote caching to a broken Cargo graph just caches redundant work faster. Before tuning YAML, we fixed four structural defaults across the workspace:
 
 - **One root Cargo workspace:** Dozens of crates under `crates/*` carried independent `Cargo.lock` files. Unifying 75 crates into one root lockfile (excluding standalone sub-workspaces such as CEF and the 9-crate remote-desktop workspace) stopped dependency resolution from splintering across jobs.
-- **95 integration test files → 1 primary binary:** `src-tauri/tests/` originally compiled 95 separate test executables, linking `ferryx_lib` and shared test fixtures 95 times. GNU `ld` spiked memory hard enough to kill hosted runners with OOM `exit 143`. Grouping suites as `mod` entries inside `src-tauri/tests/integration.rs` kept `<suite>::<test>` filters intact while cutting link passes and `target/` footprint by >25×.
-- **Uniform linker and codegen profile:** Linux runs `clang + mold` (`-C link-arg=-fuse-ld=mold`), `CARGO_PROFILE_DEV_DEBUG=0`, and `codegen-units = 256` across all CI hosts so every runner shares identical Cloudflare R2 `sccache 0.21.0` keys via `SCCACHE_BASEDIRS`. Release builds moved from `codegen-units = 1` (which serialized `ferryx_lib` on one core for 25–30 minutes per pass) to `lto = "thin"` and `codegen-units = 16`.
+- **95 integration binaries → 1 binary ([`src-tauri/tests/integration.rs`](https://github.com/Indosaram/ferryx/blob/d25e484ff/src-tauri/tests/integration.rs)):** `src-tauri/tests/` originally compiled 95 separate executables, linking `ferryx_lib` and shared test fixtures 95 times. GNU `ld` spiked memory hard enough to kill hosted runners with OOM `exit 143`. Grouping suites as `mod` declarations inside a single `integration.rs` kept every `<suite>::<test>` nextest filter intact while cutting link passes and `target/` size by >25×:
+
+```rust:src-tauri/tests/integration.rs
+//! Consolidates 95 standalone test files into one binary so ferryx_lib and
+//! shared fixtures link once instead of 95 times (>25x smaller target/).
+pub(crate) mod support {
+    pub(crate) mod hermetic_home;
+    pub(crate) mod relay_clients;
+    // ...
+}
+mod daemon_crash_supervisor_acceptance;
+mod native_terminal_renderer_contract;
+mod relay_two_node;
+// ... 90+ suites preserved under identical <suite>::<test> paths
+```
+
+- **Uniform linker and codegen profile:** Every Linux host runs `clang + mold` (`-C link-arg=-fuse-ld=mold`), `CARGO_PROFILE_DEV_DEBUG=0`, and `codegen-units = 256` so every runner hashes identical Cloudflare R2 `sccache 0.21.0` keys via `SCCACHE_BASEDIRS`. Release builds moved from `codegen-units = 1` (which serialized `ferryx_lib` on one core for 25–30 minutes per pass) to `lto = "thin"` and `codegen-units = 16`.
 - **Keep proc-macros unstripped on macOS:** Setting `strip = "symbols"` in `[profile.release]` also stripped proc-macro dylibs (`libsqlx_macros`), breaking notarized macOS builds with `"mis-aligned LINKEDIT"`. Adding `[profile.release.build-override]` with `strip = "none"` preserved release stripping without corrupting proc-macros.
 
 <figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
   <Chart id="ferryxCiArch" />
   <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-    Final two-track pipeline: 8 pre-baked Linux containers backed by R2 sccache + rust-cache, paired
-    with a single ARM64 Linux cross-builder feeding execution-only macos-26 runners.
+    Final two-track architecture: 8 pre-baked Linux containers and 1 ARM64 macOS cross-builder share
+    one Cloudflare R2 bucket (sccache + fleet.tgz) and an isolated GitHub Actions rust-cache.
   </figcaption>
 </figure>
 
-## 2. Linux Wave 1 & 2: Hidden Nested Builds and Cache Wipeouts
+## 2. Linux Waves 1–2: Hidden Nested Rebuilds, Cache Wipeouts, and 10-Line Sharding
 
-On Linux, baseline 8-shard integration wall time was **1,344s (22m 24s)**. Splitting the slow `relay_two_node` suite alone cut that to `1,133s`. Timestamping every remaining step exposed two deeper layers of waste: legacy host habits burning minutes before `cargo` even ran (Wave 1: `1,344s → 461s`), and build-graph leaks that spiked one shard and periodically wiped 990+ cached crates (Wave 2: `461s → 309s`).
+Baseline 8-shard Linux integration sat at **1,344s (22m 24s)**. Splitting the slowest multi-node relay suite alone cut that to `1,133s`. Timestamping every remaining step exposed two layers of waste: legacy host habits burning minutes before `cargo` even ran (**Wave 1:** `1,344s → 461s`), and build-graph leaks that spiked one shard and periodically wiped 990+ cached crates (**Wave 2:** `461s → 309s`).
 
 <figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
   <Chart id="ferryxShardBalance" />
   <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-    Per-shard cmd_seconds (compile + test time inside the runner): Wave 1 (fleet-my7a5u75, 141–254s)
-    vs Wave 3 (fleet-my7zt9hm, 102–132s, 122s mean).
+    Per-shard cmd_seconds (compile + link + test inside the runner). Eliminating the itest-7 nested
+    rebuild and balancing 13 relay units collapsed shard spread from 113s down to 30s (102–132s).
   </figcaption>
 </figure>
 
@@ -67,43 +93,62 @@ On Linux, baseline 8-shard integration wall time was **1,344s (22m 24s)**. Split
 | Full `tsc + vite build` before Rust tests       | ~68s                               | 4-mode `ui_mode` (`build`/`deps`/`stub`/`none`); stub `ui/dist/index.html` for Cargo     |
 | `totalmem() < 24 GiB` cap forcing `--jobs 2`    | 2 of 4 vCPUs idle                  | Lower threshold to `12 GiB` so 16 GiB GHA runners use all 4 cores                        |
 | Nested `cargo run` inside `standalone_poc` test | 189s warm / 398s cold (107 crates) | Prebuild via `FERRYX_NATIVE_TERMINAL_POC_BIN` (8.0s) on the owning shard only            |
-| `lib-build` overwriting `itest-*` `rust-cache`  | ~990 crates (7m 03s)               | Split `linux-itest-v1` key + single-writer `save-if` on `itest-0`                        |
+| `lib-build` overwriting `itest-*` `rust-cache`  | ~990 crates (7m 03s)               | Split `ctr-linux-itest-v1` key + single-writer `save-if` on `itest-0`                    |
 | `relay_two_node` stuck on one shard             | Multi-minute tail                  | Split into 13 units + longest-processing-time-first (LPT) bin-packing via `UNIT_SECONDS` |
 
 ### War Story 1: The Test That Quietly Rebuilt 107 Crates
 
-In Wave 1 (`fleet-my7a5u75`), `itest-0..6` finished `cmd_seconds` in 141–220s while `itest-7` spiked to **254s** (426s total job duration including runner setup). Inspecting its log showed `native_terminal_renderer_contract::standalone_poc` invoking `cargo run --example native_terminal_renderer_poc` _inside the test body_. Because the subprocess used slightly different feature flags than the integration binary, Cargo rebuilt **107 crates** on every run (189s warm, up to 398s cold).
+In Wave 1, shards `0..6` finished `cmd_seconds` in 141–220s while `itest-7` spiked to **254s** (`426s` total job duration including runner setup). Reading the raw log caught a single test (`standalone_poc`) shelling out to `cargo run --example native_terminal_renderer_poc` _inside the test body_. Because the child process passed slightly different feature flags than the integration binary, Cargo quietly compiled **107 crates** on every run (`189s` warm, `398s` cold).
 
-Teaching the test to accept `FERRYX_NATIVE_TERMINAL_POC_BIN` and prebuilding the example incrementally right after compiling `ferryx_lib` — on the single shard assigned that test — collapsed the rebuild to **8.0s** and pulled `itest-7` down to **123s** `cmd_seconds`.
+Teaching that test to accept a prebuilt binary path (`FERRYX_NATIVE_TERMINAL_POC_BIN`) and building the example incrementally right after `ferryx_lib` — on the single shard assigned that suite — shrank the rebuild to **8.0s** and pulled `itest-7` down to **123s**.
 
-### War Story 2: Why `rust-cache` Randomly Rebuilt 990 Crates
+### War Story 2: Why 100% `sccache` Still Took 7 Minutes — and How `rust-cache` Wiped Itself
 
-Even with `sccache` at 100% hit rate, fetching roughly 2,000 objects and re-running proc-macros/build-scripts from an empty `target/` still took 6–7 minutes. Adding `swatinem/rust-cache@v2` (1.39 GB warm `target/`) dropped compile time to about 55s — until every few runs, all 8 shards suddenly compiled **1,195 crates for 7m 03s**.
+A lesson that surprised us: **even at a 100% `sccache` hit rate, starting from an empty `target/` still took 6–7 minutes.** Downloading roughly 2,000 cached objects from R2 and re-running proc-macros and `build.rs` scripts adds up fast. Layering `swatinem/rust-cache@v2` (a 1.39 GB warm `target/`) cut pure Cargo recompilation to roughly **55s** (about **76s** total compile + link + helper prep inside `cmd_seconds`) — until every few runs, all 8 shards suddenly rebuilt **1,195 crates for 7m 03s**.
 
-The culprit was key sharing: `lib-build` (`cargo build --lib`) and `itest-*` (`cargo test --test integration --features _bench`) shared `shared-key: linux-src-tauri-v1`. Whenever `lib-build` saved last, `rust-cache` pruned `dev-dependencies` and `_bench` artifacts needed by `itest-*`. Splitting the keys and limiting writes to one shard eliminated the wipeout permanently:
+The culprit was key sharing: `lib-build` (`cargo build --lib`) and `itest-*` (`cargo test --test integration --features _bench`) shared one `shared-key`. Whenever `lib-build` finished last, `rust-cache`'s smart pruning evicted `dev-dependencies` and `_bench` artifacts needed by `itest-*`. Isolating the key and restricting uploads to a single shard ended the wipeouts permanently ([`.github/workflows/farm-test.yml`](https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/workflows/farm-test.yml)):
 
 ```yaml:.github/workflows/farm-test.yml
 - name: Cache compiled Linux src-tauri dependencies
   uses: swatinem/rust-cache@v2
   with:
     workspaces: '. -> target'
-    # Keep integration (_bench + dev-deps) isolated from lib-build so pruning never evicts ~990 crates.
+    # Isolate integration (_bench + dev-deps) from lib-build so pruning never evicts ~990 crates.
     shared-key: ${{ startsWith(inputs.job, 'itest-') && 'ctr-linux-itest-v1' || 'ctr-linux-src-tauri-v1' }}
     # Single writer avoids 8 shards racing to upload identical 1.4 GB caches.
     save-if: ${{ inputs.job == 'lib-build' || inputs.job == 'itest-0' || inputs.job == '' }}
 ```
 
-## 3. Linux Wave 3: Pre-Baked GHCR `zstd` Container and 6 Traps
+### Coordinator-Free Sharding in 10 Lines of JavaScript
 
-At 5m 09s wall time (Wave 2), step timestamps on the slowest shard (`itest-6`, 294s job) showed **154s spent on runner setup alone**: `apt-get` took **59s**, `rustup` took **12s**, and restoring Zig/nextest/sccache took **7s** — **78s of repeated installation tax** on every shard.
+Once compile overhead stopped hiding test imbalance, we split the heaviest multi-node relay suite into 13 sub-units and fed measured per-unit durations (`UNIT_SECONDS`) into a deterministic LPT greedy balancer ([`scripts/test-fleet/shard.mjs`](https://github.com/Indosaram/ferryx/blob/d25e484ff/scripts/test-fleet/shard.mjs)). Every shard runs the exact same 10-line function locally — zero coordinator service, `<30s` spread across all 8 machines:
 
-Because GHCR is free for public repos, we baked Ubuntu 24.04, all WebKit2GTK/FFmpeg/X11/Wayland/PipeWire headers, pinned Rust `1.100.1` (`clippy`, `rustfmt`, `llvm-tools`), Zig `0.17.0`, Bun, Node, `clang`, `mold`, `sccache 0.21.0`, and `cargo-nextest` into `ghcr.io/indosaram/ferryx-ci:ubuntu-24.04`.
+```js:scripts/test-fleet/shard.mjs
+// Longest first, each to the slice with the least work so far. Every machine computes the same slices.
+export function balance(units, slices, index, seconds = UNIT_SECONDS) {
+  const cost = (u) => seconds[u] ?? seconds[suiteOf(u)] ?? 3
+  const load = Array(slices).fill(0),
+    mine = []
+  for (const u of units.toSorted((a, b) => cost(b) - cost(a) || (a < b ? -1 : 1))) {
+    const to = load.indexOf(Math.min(...load))
+    load[to] += cost(u)
+    if (to === index) mine.push(u)
+  }
+  return mine
+}
+```
+
+## 3. Linux Wave 3: The `gzip` Decompression Trap and 6 Container Bugs
+
+At `5m 09s` wall time (Wave 2), step timestamps on the slowest shard (`itest-6`, `294s` job) showed **155s spent purely on runner setup**: `apt-get` took **59s**, `rustup` took **12s**, and restoring Zig/nextest/sccache took **7s** — **78s of repeated install tax** on every single shard.
+
+Because GHCR is free for public repos, we baked Ubuntu 24.04, all WebKit2GTK/FFmpeg/X11/Wayland/PipeWire dev headers, pinned Rust `1.100.1` (`clippy`, `rustfmt`, `llvm-tools`), Zig `0.17.0`, Bun, Node, `clang`, `mold`, `sccache 0.21.0`, and `cargo-nextest` into `ghcr.io/indosaram/ferryx-ci:ubuntu-24.04` ([`.github/docker/ferryx-ci.Dockerfile`](https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/docker/ferryx-ci.Dockerfile)).
 
 ### Why OCI `zstd` Mattered More Than Raw Image Size
 
-Our initial `gzip` image weighed **1,168 MB**; stripping `/usr/share/{doc,man,info}`, Zig docs, and unused `fonts-noto-cjk` trimmed it to **1,093 MB**. Yet when we timed pulling that `1,093 MB` `gzip` image on GitHub Actions, network download took only **8.9s** while **single-threaded `gzip` decompression stalled for 31.8s** (41.5s total).
+Our first `gzip` image weighed **1,168 MB**; stripping `/usr/share/{doc,man,info}`, Zig docs, and unused `fonts-noto-cjk` trimmed it to **1,093 MB**. Yet when we timed pulling that `1,093 MB` `gzip` image on GitHub Actions, **network download took only 8.9s while single-threaded `gzip` decompression stalled for 31.8s** (`41.5s` total — 77% CPU-bound gunzip!).
 
-Switching Buildx to OCI `zstd` brought the final image (even after adding `nodejs` below) down to **1,033 MB** and dropped container init to **25.9–44.0s** (39.3s mean across 8 shards):
+Switching Buildx to OCI `zstd` shrank the final image to **1,033 MB** (even after adding `nodejs` below) and brought container init down to **25.9–44.0s** (`39.3s` mean across 8 shards) ([`.github/workflows/ci-image.yml`](https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/workflows/ci-image.yml)):
 
 ```yaml:.github/workflows/ci-image.yml
 - name: Build and push CI image
@@ -122,18 +167,17 @@ Switching Buildx to OCI `zstd` brought the final image (even after adding `nodej
 <figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
   <Chart id="ferryxPrepStack" />
   <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-    In-runner setup breakdown on slowest shard itest-6. Replacing 78s of package/toolchain installs
-    with a 44s zstd container pull cut single-job time from 294s to 241.3s (-52.7s) and 8-shard wall
-    time from 309s to 278s.
+    Slowest shard (itest-6) setup breakdown before and after the GHCR zstd container (exact sums:
+    155 + 134 + 5 = 294s vs 111 + 130 = 241s), plus the gzip network vs CPU decompression split.
   </figcaption>
 </figure>
 
 ### Six Real Container Traps (and Exact Fixes)
 
-Making `use_container: true` the default surfaced six bugs that never appeared on bare `ubuntu-24.04` VMs. Two were subtle enough to burn hours if you do not know to look for them.
+Flipping `use_container: true` as the default surfaced six failures that never appeared on bare `ubuntu-24.04` VMs. Two were subtle enough to cost hours if you do not know to look for them.
 
 **Trap 1 — `CARGO_HOME` hijacking silently breaks all three caches.**
-Our Dockerfile scoped `CARGO_HOME=/usr/local/cargo` to the `RUN rustup` step only so runtime Cargo inside GHA containers would write to `$HOME/.cargo` (`/github/home/.cargo`, matching `actions/cache`, `swatinem/rust-cache`, and `SCCACHE_BASEDIRS`). Yet `scripts/farm-test/lib.sh` still carried a legacy guard at the top: whenever `/usr/local/cargo` existed, export `CARGO_HOME=/usr/local/cargo`. Because `/usr/local/cargo/bin` exists in the image, every container job would have hijacked `CARGO_HOME` and missed all three caches on rollout. We caught this during pre-flight audit and guarded it with `FERRYX_CI_IMAGE=1` exported by the Dockerfile:
+Our Dockerfile scoped `CARGO_HOME=/usr/local/cargo` to the `RUN rustup` build step only, so runtime Cargo inside GHA containers would write to `$HOME/.cargo` (`/github/home/.cargo`, matching `actions/cache`, `swatinem/rust-cache`, and `SCCACHE_BASEDIRS`). Yet [`scripts/farm-test/lib.sh`](https://github.com/Indosaram/ferryx/blob/d25e484ff/scripts/farm-test/lib.sh) still had a legacy guard at the top: whenever `/usr/local/cargo` existed, export `CARGO_HOME=/usr/local/cargo`. Because `/usr/local/cargo/bin` exists inside the image, every container job would have silently hijacked `CARGO_HOME` and missed all three caches. We caught this in pre-flight audit and gated it on `FERRYX_CI_IMAGE=1` exported by the Dockerfile:
 
 ```bash:scripts/farm-test/lib.sh
 [ -d /usr/local/rustup ] && export RUSTUP_HOME="${RUSTUP_HOME:-/usr/local/rustup}"
@@ -141,9 +185,9 @@ Our Dockerfile scoped `CARGO_HOME=/usr/local/cargo` to the `RUN rustup` step onl
 ```
 
 **Trap 2 — `.init_array` `HOME` isolation evaporates `git safe.directory`.**
-On our first 8-shard container run (`fleet-my7yfze4`), 7 shards passed green while `itest-7` failed `rorca_native_contract` expecting `"ferryx"` and receiving `"src-tauri"`. Inside a GHA container, steps run as `root` (UID 0) against a workspace owned by host `runner` (UID 1001), so `git rev-parse --show-toplevel` refuses with a dubious-ownership error unless `safe.directory` is configured. We _had_ run `git config --global --add safe.directory '*'` — so why did `git` still fail inside the test?
+On our first 8-shard container run, 7 shards passed green while `itest-7` failed a workspace-root contract test expecting `"ferryx"` and receiving `"src-tauri"`. Inside a GHA container, steps run as `root` (UID 0) against a checkout owned by host `runner` (UID 1001), so `git rev-parse --show-toplevel` refuses with a dubious-ownership error unless `safe.directory` is set. We _had_ run `git config --global --add safe.directory '*'` — so why did `git` still fail inside the test?
 
-Because our integration binary links `src-tauri/tests/support/hermetic_home.rs`, which registers a `.init_array` constructor that replaces `HOME` with an empty temp directory _before `main()` runs_:
+Because our integration binary links [`src-tauri/tests/support/hermetic_home.rs`](https://github.com/Indosaram/ferryx/blob/d25e484ff/src-tauri/tests/support/hermetic_home.rs), which registers a `.init_array` constructor that replaces `HOME` with an empty temp directory _before `main()` even runs_:
 
 ```rust:src-tauri/tests/support/hermetic_home.rs
 #[used]
@@ -151,43 +195,50 @@ Because our integration binary links `src-tauri/tests/support/hermetic_home.rs`,
 static ISOLATE_HOME: extern "C" fn() = isolate_home;
 ```
 
-Swapping `HOME` hid `/github/home/.gitconfig`, causing `git` to lose `safe.directory` and fall back to `CARGO_MANIFEST_DIR`'s basename (`"src-tauri"`) instead of the repo root (`"ferryx"`). Writing `git config --system --add safe.directory '*'` to `/etc/gitconfig` (in both the Dockerfile and checkout step) survives `HOME` isolation cleanly.
+Swapping `HOME` hid `/github/home/.gitconfig`, causing `git` to lose `safe.directory` and fall back to `CARGO_MANIFEST_DIR`'s basename (`"src-tauri"`). Writing `git config --system --add safe.directory '*'` into `/etc/gitconfig` (both in the Dockerfile and checkout step) survives `HOME` isolation cleanly.
 
 The other four container traps were fast fixes once isolated:
 
-| Trap                                          | Symptom                                                                                     | Fix                                                                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `actions/cache` workspace-relative paths      | Host (`/home/runner/work/...`) and container (`/__w/...`) corrupted each other's restores   | Prefix every container cache key with `ctr-*` (`ctr-linux-itest-v1`, `ctr-ghostty-vt-v2`, `ctr-bun-cache-v1`)                         |
-| `startsWith(runner, 'ubuntu-')` over-matching | Matched `ubuntu-24.04-arm` (arch crash) and slowed 10s `fmt`/`policy`/`ui` jobs by +30s     | Add `inputs.runner != 'ubuntu-24.04-arm'` and route lightweight modes directly to host VMs                                            |
-| Minimal image missing `node`                  | `windows_edge_probe_contract` failed with `ENOENT` on `Command::new("node")`                | Install `nodejs` in Dockerfile alongside Bun and assert `node --version` at image build time                                          |
-| Empty `hashFiles()` with `submodules: false`  | Unnecessary `zig-pkg` restore on warm runs + macOS-only `libASPL` submodule cloned on Linux | Gate `zig-pkg` restore on `steps.ghostty_vt_cache.outputs.cache-hit != 'true'` and scope submodule init to `src-tauri/vendor/ghostty` |
+| Trap                                          | Symptom                                                                                 | Fix                                                                                                                                   |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `actions/cache` workspace-relative paths      | Host (`/home/runner/work/...`) and container (`/__w/...`) corrupted each other's paths  | Prefix every container cache key with `ctr-*` (`ctr-linux-itest-v1`, `ctr-ghostty-vt-v2`, `ctr-bun-cache-v1`)                         |
+| `startsWith(runner, 'ubuntu-')` over-matching | Matched `ubuntu-24.04-arm` (arch crash) and slowed 10s `fmt`/`policy`/`ui` jobs by +30s | Add `inputs.runner != 'ubuntu-24.04-arm'` and route lightweight modes directly to host VMs                                            |
+| Minimal image missing `node`                  | One browser-probe test failed with `ENOENT` on `Command::new("node")`                   | Install `nodejs` in Dockerfile alongside Bun and assert `node --version` at image build time                                          |
+| Empty `hashFiles()` with `submodules: false`  | Unnecessary `zig-pkg` restore on warm runs + macOS-only `libASPL` cloned on Linux       | Gate `zig-pkg` restore on `steps.ghostty_vt_cache.outputs.cache-hit != 'true'` and scope submodule init to `src-tauri/vendor/ghostty` |
 
-After those fixes, warm run `fleet-my7zt9hm` passed **8/8 shards (541 pass / 0 fail / 10 ignored, 0 retries, 100.00% R2 `sccache` across all 8 shards)** in **278s (4m 38s)**, merged to `origin/main` in `d25e484ff`.
+After those fixes, warm 8-shard runs passed **8/8 shards (541 pass / 0 fail / 10 ignored, 0 retries, 100.00% R2 `sccache` across all 8 shards)** in **278s (4m 38s)**.
 
-## 4. macOS CI: Dropping AWS Virtual Macs for Free ARM64 Cross-Builds
+## 4. The Bigger Escape: Free Linux ARM64 Cross-Builds for macOS
 
-Getting Linux down to 4m 38s still left PRs queued behind macOS. GitHub Actions enforces a **hard concurrency cap of 5 macOS runners** on both Free and Pro plans (we filed GitHub Support `#5217492` requesting an increase; it was declined). When 9 Mac jobs each spent 15–38 minutes compiling and testing, every PR burned ~3 hours of Apple Silicon quota and starved parallel branches.
+Cutting Linux to `4m 38s` still left PRs blocked behind Apple Silicon. GitHub Actions caps concurrent macOS runners at **5** on both Free and Pro plans. When 9 Mac jobs each spent 15–38 minutes compiling and testing, a single PR consumed roughly **3 hours** of cumulative Mac runner time and starved every parallel branch.
 
-Our first escape attempt was an **AWS `m7g.metal` Spot instance running virtualized macOS (`arm-mac-kvm`)** on 16 vCPUs. It compiled in 23m 48s and ran tests in 13m 25s (about 37 minutes total), but Spot capacity fluctuated, hourly billing added operational drag (\$0.48–\$1.00/hr), and virtualized graphics/clipboard tests failed.
+### Why We Abandoned AWS KVM Virtual Macs
 
-We deleted every AWS instance, AMI, and S3 golden image ($0 remaining) and inverted the model: **compile once for `aarch64-apple-darwin` on a free `ubuntu-24.04-arm` runner, upload the test binaries as an R2 bundle (`fleet.tgz`), and let 2–3 real `macos-26` runners execute only.**
+Our first escape attempt was an **AWS `m7g.metal` Spot instance running virtualized macOS under KVM** (16 vCPUs). On paper it looked promising — compile took `23m 48s` and test execution took `13m 25s` (roughly 37 minutes end-to-end). In practice, three realities killed it:
+
+1. **Real macOS tests broke under virtualization:** GUI rendering, display-wake, and pasteboard tests failed because virtualized macOS lacks real Apple display/GPU fidelity.
+2. **Operational drag for a solo/OSS repo:** Spot capacity fluctuated across regions (`ap-south-2`, `eu-north-1`) and added hourly billing (\$0.48–\$1.00/hr) plus golden-image maintenance.
+3. **We did not need a Mac to compile — only to execute.**
+
+We deleted every AWS instance, EBS snapshot, AMI, and S3 golden image (`$0` remaining) and inverted the pipeline: **cross-compile once for `aarch64-apple-darwin` on a free `ubuntu-24.04-arm` runner, upload the test + helper binaries as one R2 tarball (`fleet.tgz`), and let 2–3 real `macos-26` runners execute only.**
 
 <figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
   <Chart id="ferryxMacosPivot" />
   <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-    Measured cumulative macOS runner occupancy across the three approaches. Warm wall time for the
-    cross-build + macos-26 fleet is 11m 47s (~26m cold), with only 6m 10s spent on Apple hardware.
+    Top: apples-to-apples cumulative Apple Silicon runner occupancy per PR (~180m → 6m 10s). Bottom:
+    how the 11m 47s warm PR wall time splits between the free ARM64 Linux cross-builder and parallel
+    execution-only macos-26 runners.
   </figcaption>
 </figure>
 
-### Why R2 `sccache` Sat at 0% — Then Jumped to 99.93%
+### Four Fixes That Took R2 `sccache` from 0% to 99.93%
 
-Making Linux-built macOS test binaries pass on real `macos-26` runners took four fixes in `.github/actions/setup-macos-cross/action.yml`:
+Making Linux-built macOS test binaries pass cleanly on real `macos-26` hardware took four specific fixes in [`.github/actions/setup-macos-cross/action.yml`](https://github.com/Indosaram/ferryx/blob/d25e484ff/.github/actions/setup-macos-cross/action.yml):
 
-1. **Absolute paths baked into binaries (`mount --bind`):** Rust embeds `CARGO_MANIFEST_DIR` at compile time and links FFmpeg with absolute `rpath` entries. Compiling under `/home/runner/work/...` broke fixture lookups on `macos-26` (`/Users/runner/work/...`). Bind-mounting the checkout at the exact macOS path fixed every path mismatch without changing a single test.
-2. **The random `work-dir` cache killer (`0% → 99.93%`):** Even after fixing an initial bug where the ARM runner downloaded an x86_64 `sccache` binary, our R2 hit rate stayed at **0%**. By default, `ShintoKosei/macos-cross-action` creates a fresh random temp directory per run and injects that path into every compiler flag (`--sysroot`, `-isystem`), invalidating every `sccache` hash. Pinning the action SHA and fixing `work-dir` took R2 `sccache` straight from **0% to 99.93%**.
-3. **Bundled C++ audio libs (`meson-wrap`):** `ferryx-rd-render` builds `libwebrtc-audio-processing` via Meson. Placing a small wrapper at `$RUNNER_TEMP/meson-wrap` intercepted `meson setup` calls and injected `--cross-file "${MESON_CROSS}"`.
-4. **One Cargo pass instead of two:** Building helper binary `ferryx-cli` in a separate `cargo build` added 6m 47s. Merging it into the single `cargo test --no-run` invocation packed both test and helper binaries into one `fleet.tgz` upload.
+1. **Absolute paths baked into binaries (`mount --bind`):** Rust embeds `CARGO_MANIFEST_DIR` at compile time and links FFmpeg with absolute `rpath` entries. Compiling under `/home/runner/work/...` broke fixture lookups on `macos-26` (`/Users/runner/work/...`). Bind-mounting `$GITHUB_WORKSPACE` at `/Users/runner/work/ferryx/ferryx` before invoking Cargo fixed every path mismatch with zero test edits.
+2. **The random `work-dir` cache killer (`0% → 99.93%`):** Even after fixing an initial bug where the ARM runner downloaded an x86_64 `sccache` binary, our R2 hit rate stayed locked at **0%**. By default, `ShintoKosei/macos-cross-action` creates a fresh random temp directory per run and injects that path into every compiler flag (`--sysroot`, `-isystem`), invalidating every `sccache` hash. Pinning the action commit SHA and fixing `work-dir` sent R2 `sccache` straight from **0% to 99.93%**.
+3. **Bundled C++ audio libs (`meson-wrap`):** Our remote-desktop renderer builds `libwebrtc-audio-processing` via Meson. Placing a tiny wrapper at `$RUNNER_TEMP/meson-wrap` intercepted `meson setup` calls and injected `--cross-file "${MESON_CROSS}"`.
+4. **One Cargo pass instead of two:** Building helper binary `ferryx-cli` in a separate `cargo build` added `6m 47s`. Folding it into the single `cargo test --no-run` invocation packed both test and helper binaries into one `fleet.tgz` R2 upload.
 
 ```yaml:.github/actions/setup-macos-cross/action.yml
 - name: Mount the checkout at the macOS path
@@ -209,26 +260,32 @@ Making Linux-built macOS test binaries pass on real `macos-26` runners took four
     work-dir: /home/runner/macos-cross
 ```
 
-## 5. The Physical Floor of Free GitHub Actions
+End result: **6m 10s** of total real Mac occupancy per PR (`-96.6%`), **11m 47s** warm PR wall time (roughly 26m cold), 0 failures on real `macos-26` hardware, and `$0` in server spend.
 
-Once setup taxes, nested builds, and cache races are gone, what actually fills the remaining 4m 38s on Linux?
+## 5. Where Free Ephemeral Runners Hit Physics
+
+Once setup taxes, nested rebuilds, and cache races are gone, what actually fills the remaining `4m 38s` on Linux?
 
 <figure className="not-prose my-8 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
   <Chart id="ferryxSingleVsShard" />
   <figcaption className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-    End-to-end wall-time budget for the same 541 integration tests (423s cumulative test execution).
-    The 147s grey segment combines 110.9s of in-runner setup (above) with ~36s of GitHub Actions
-    queue/dispatch spread across 8 parallel runners.
+    Wall-time budget for the same 541 integration tests (423s cumulative execution). On 8 free
+    shards, 111s in-runner setup + 36s GHA queue/dispatch = 147s (53% of total wall time) is pure
+    ephemeral-VM overhead.
   </figcaption>
 </figure>
 
-Across 8 free shards, pure test execution is already compressed from **423s down to about 55s**. Roughly half of the remaining 4m 38s (147s across dispatch, container pull/extract, checkout, and restoring a 1.4 GB `target/` cache) is the **structural floor of ephemeral VMs**. At `$0`, 8 shards beat a single free runner by more than 2× (`278s` vs `~623s+`), and you will not break meaningfully below 4 minutes without leaving ephemeral VMs for an always-on 16–32 core server that keeps `target/` warm on local NVMe (1–2 minutes).
+Across 8 free shards, pure test execution is already compressed from **423s down to 55s**, and warm compile + link + helper prep sits at **76s** (`131s` `cmd_seconds`). Over half of the remaining `4m 38s` (**147s** across `111s` setup/cache restore and `36s` queue/dispatch) is the **physical floor of ephemeral VMs**. You cannot break meaningfully below 4 minutes at `$0` — the next jump to 1–2 minutes requires leaving ephemeral VMs altogether for an always-on 16–32 core server that keeps `target/` warm on local NVMe.
 
 ### Order of Operations for Your Own Rust Repo
 
-1. **Collapse integration test binaries and switch to `mold`** before tuning CI YAML — fewer link steps shrink both build time and `target/` cache size.
+1. **Collapse integration binaries and switch to `mold` first** — fewer link passes shrink both build time and `target/` cache size before you touch CI YAML.
 2. **Pair remote `sccache` with `swatinem/rust-cache@v2`**, isolating `shared-key` per feature/target profile and restricting `save-if` to one writer shard.
-3. **Audit logs for hidden rebuilds and legacy host steps** (nested `cargo run` inside tests, unnecessary frontend builds, stale disk-cleanup scripts, RAM-based `--jobs` throttles).
+3. **Audit raw logs for hidden rebuilds and stale host scripts** (nested `cargo run` inside tests, unnecessary frontend builds, legacy SDK cleanup, RAM-based `--jobs` throttles).
 4. **Move macOS compilation onto free `ubuntu-24.04-arm`** with `mount --bind` + pinned `work-dir`, reserving scarce macOS runners purely for execution.
-5. **Shard heavy suites with measured LPT bin-packing** once compile overhead stops dominating.
-6. **Pre-bake an OCI `zstd` GHCR image last** — only if `apt + rustup + tools` exceeds ~50s, and isolate `CARGO_HOME`, `ctr-*` cache keys, `/etc/gitconfig`, and lightweight jobs from day one.
+5. **Shard heavy suites with 10-line deterministic LPT bin-packing** once compile overhead stops dominating (mind the 3.2× runner-minute multiplier if your repo is private).
+6. **Pre-bake an OCI `zstd` GHCR image last** — only if `apt + rustup + tools` exceeds roughly 50s, and isolate `CARGO_HOME`, `ctr-*` cache keys, `/etc/gitconfig`, and lightweight host jobs from day one.
+
+---
+
+_Measurement provenance: all Linux and macOS measurements were recorded on public [`Indosaram/ferryx`](https://github.com/Indosaram/ferryx) commits [`c1124c7bb`](https://github.com/Indosaram/ferryx/commit/c1124c7bb) (workspace/linker), [`fd4c4a433`](https://github.com/Indosaram/ferryx/commit/fd4c4a433) (macOS ARM64 cross fleet), [`a8df9f670`](https://github.com/Indosaram/ferryx/commit/a8df9f670) (Wave 1, warm `fleet-my7a5u75`), [`b689bf9ab`](https://github.com/Indosaram/ferryx/commit/b689bf9ab) (Wave 2, warm `fleet-my7iid3z`, `itest-6` run `52340711203`), and [`d25e484ff`](https://github.com/Indosaram/ferryx/commit/d25e484ff) (Wave 3 GHCR `zstd` container, warm `fleet-my7zt9hm`, 8/8 shards green)._
