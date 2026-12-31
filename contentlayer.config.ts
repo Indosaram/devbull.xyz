@@ -87,10 +87,28 @@ const computedFields: ComputedFields = {
   toc: { type: 'json', resolve: (doc) => extractTocHeadings(doc.body.raw) },
 }
 
+function isEnglishBlog(file: {
+  lang?: string
+  title?: string
+  summary?: string
+  body?: { raw?: string }
+}): boolean {
+  if (file.lang === 'en') return true
+  if (file.lang === 'ko') return false
+  if (/[가-힣]/.test(`${file.title || ''} ${file.summary || ''}`)) return false
+  const hangul = (file.body?.raw || '').match(/[가-힣]/g)
+  return !hangul || hangul.length < 5
+}
+
 async function createTagCount(allBlogs) {
   const tagCount: Record<string, number> = {}
   allBlogs.forEach((file) => {
-    if (file.tags && (!isProduction || file.draft !== true) && !isArchiveBlog(file)) {
+    if (
+      file.tags &&
+      (!isProduction || file.draft !== true) &&
+      !isArchiveBlog(file) &&
+      isEnglishBlog(file)
+    ) {
       file.tags.forEach((tag) => {
         const formattedTag = slug(tag)
         if (!formattedTag || formattedTag === 'none') return
@@ -107,7 +125,9 @@ function createSearchIndex(allBlogs) {
     siteMetadata?.search?.provider === 'kbar' &&
     siteMetadata.search.kbarConfig.searchDocumentsPath
   ) {
-    const curated = sortPosts(allBlogs.filter((p) => !p.draft && !isArchiveBlog(p))).map((p) => ({
+    const curated = sortPosts(
+      allBlogs.filter((p) => !p.draft && !isArchiveBlog(p) && isEnglishBlog(p))
+    ).map((p) => ({
       title: p.title,
       summary: p.summary || p.description || '',
       date: p.date,
@@ -118,7 +138,7 @@ function createSearchIndex(allBlogs) {
       `public/${path.basename(siteMetadata.search.kbarConfig.searchDocumentsPath)}`,
       JSON.stringify(curated)
     )
-    console.log(`Local search index generated (${curated.length} curated essays)...`)
+    console.log(`Local search index generated (${curated.length} English essays)...`)
   }
 }
 

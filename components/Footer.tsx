@@ -4,14 +4,13 @@ import siteMetadata from '@/data/siteMetadata'
 export default function Footer() {
   return (
     <footer className="mt-20 border-t border-[var(--border-hairline)] py-10">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="font-display text-sm font-semibold text-[var(--ink-primary)]">
-            {siteMetadata.author} · Systems, Rust &amp; AI Engineering
+            {siteMetadata.author}
           </div>
           <p className="text-xs text-[var(--ink-muted)]">
-            © {new Date().getFullYear()} {siteMetadata.author}. First-hand benchmarks and
-            open-source engineering notes.
+            © {new Date().getFullYear()} {siteMetadata.author}. Systems, Rust, and Python notes.
           </p>
         </div>
 
@@ -42,13 +41,13 @@ export default function Footer() {
             href="/feed.xml"
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
           >
-            RSS (EN)
+            RSS
           </Link>
           <Link
-            href="/feed-ko.xml"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+            href="/archive"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-3 font-mono text-xs font-medium text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
           >
-            RSS (KO)
+            Archive
           </Link>
         </nav>
       </div>

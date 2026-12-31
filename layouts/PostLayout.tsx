@@ -40,10 +40,9 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
   const effectiveLang = getPostLang({ lang, title, summary })
   const readingMins = Math.max(1, Math.round(content.readingTime?.minutes || 4))
   const counterpartSlug = effectiveLang === 'en' ? translations?.ko : translations?.en
-  const counterpartLabel =
-    effectiveLang === 'en' ? 'Read in Korean (한국어 본문)' : 'Read in English'
+  const counterpartLabel = effectiveLang === 'en' ? 'Korean edition (한국어)' : 'Read in English'
   const backHref = effectiveLang === 'ko' ? '/ko' : '/blog'
-  const backLabel = effectiveLang === 'ko' ? 'All Korean Essays' : 'All English Essays'
+  const backLabel = effectiveLang === 'ko' ? 'Korean Archive' : 'All Essays'
 
   return (
     <div className="pt-8 pb-10 sm:pt-12">

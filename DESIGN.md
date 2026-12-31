@@ -89,39 +89,39 @@ Every surface, text role, hairline, and semantic accent uses explicit `rgb(...)`
 ## 4. Layout Contracts (`Layout:` Lines)
 
 - **Home (`/`)**:
-  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | masthead: sticky-none 72px flex-between | hero: 12-col grid (7-col editorial thesis + single primary CTA / 5-col obsidian LogXide 3.15t telemetry specimen) | body: 3-part LogXide series strip -> curated English essay index -> flagship open-source & books ledger`
-- **Essays (`/blog`, `/ko`, `/archive`)**:
-  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: page title + language/scope switcher bar (English Essays / Korean Essays / Archive) | body: 12-col split (3-col topic filter rail on lg+ / 9-col chronological essay index with tabular dates & reading time)`
+  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | masthead: sticky-none flex-between (IY. mark + 3 links: Essays, Projects, About) | opening: plain editorial headline + 2-sentence bio (zero hero widgets/pills/CTA stacks) | body: chronological English essay ledger above the fold -> hairline-ruled 2-col Selected Software index -> 2-col Books strip`
+- **Essays (`/blog`, `/tags/[tag]`)**:
+  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: page title + 1-line subtitle + horizontal English-only topic filter strip | body: single-column chronological English essay index with tabular dates & reading time -> subtle archive footnote`
 - **Projects (`/projects`)**:
-  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | hero: flagship LogXide v0.4.0 & Ferryx deep-dive cards with live SVG benchmark figure | body: systems open-source matrix table + published Rust books showcase`
+  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: plain editorial heading | body: 2-col hairline-ruled Primary Projects (LogXide, Ferryx) -> full-width zoomable SVG benchmark figure -> clean hairline Repository table -> 2-col Published Books`
+- **About (`/about`)**:
+  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | body: single-column max-w-3xl personal bio (avatar + prose + plain text links) -> hairline Current Work definition list -> Books strip`
 - **Article (`/blog/[...slug]`)**:
-  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: left-aligned monograph header (tabular date + reading time, H1 max-w-4xl, summary, empirical provenance, translation toggle) | body: single-column editorial flow (prose blocks 68ch; figures, charts, tables, code blocks, and images break out to 100% shell width up to 1088px) -> 2-col author/topics & adjacent-essay ledger -> comments`
+  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: left-aligned monograph header (tabular date + reading time, H1 max-w-4xl, summary, empirical provenance, translation toggle) | body: single-column editorial flow (prose blocks 48rem; figures, charts, tables, code blocks, and images break out to 100% shell width up to 1088px) -> 2-col author/topics & adjacent-essay ledger -> comments`
 
 ## 5. Screen Briefs
 
 ### Screen 1 — Home (`/`)
 
-- **Primary action**: `Read Part 3: Free-Threaded Python 3.15t` (filled high-contrast primary button).
-- **Information priorities**: (1) Indo Yoon's core engineering identity + LogXide v0.4.0 `1.52M / 1.37M rec/s` benchmark specimen; (2) 3-part LogXide engineering war-story series; (3) Empirical English essays & flagship Rust open-source repositories.
-- **Left out on purpose**: `✨ Featured` emoji banner, unconfigured newsletter signup form, Korean-only posts mixed into the English landing feed, `"Tailwind Nextjs Theme"` credit, `Read more →` link repetition on every row.
-- **Required content**: Author name & role, LogXide v0.4.0 verified `3.12 / 3.15 / 3.15t` metrics & install command, links to Parts 1–3, curated English essays list, flagship open-source projects (`LogXide`, `Ferryx`, `MHC`, `KeyFerryx`) & published books.
+- **Primary action**: Read the latest English engineering essay immediately above the fold.
+- **Information priorities**: (1) Concise author context & latest English essays in reverse-chronological order; (2) Hairline-ruled Selected Software ledger (`LogXide`, `Ferryx`, `MHC`, `KeyFerryx`); (3) Published Rust books.
+- **Left out on purpose**: Fake dark terminal widgets, status-dot hero pills, eyebrow kickers above headings, card-in-card bento wrappers, 3-card feature grids, Korean posts mixed into the English feed, `"Korean"` top-nav clutter.
 
-### Screen 2 — Essays (`/blog` & `/ko`)
+### Screen 2 — Essays (`/blog`)
 
-- **Primary action**: Select an essay to read (clean full-title link with summary & topic filter).
-- **Information priorities**: (1) Curated first-hand essays in the selected language (`EN` default on `/blog`, `KO` on `/ko`); (2) Topic filter counts computed strictly over curated essays (not 207 LeetCode drills); (3) Access to legacy coding-test/reference notes via `/archive`.
-- **Left out on purpose**: 398-post RSC client JSON dump, `codingtest (207)` sidebar clutter, duplicate summary subtitles.
+- **Primary action**: Read or filter pure English engineering essays by topic.
+- **Information priorities**: (1) Strict English-only essay index (`getPostLang` inspects `body.raw` so 0 Korean posts leak in); (2) Horizontal English-only topic filter strip; (3) Quiet footer link to `/archive` for legacy Korean posts and study notes.
 
 ### Screen 3 — Projects (`/projects`)
 
-- **Primary action**: Inspect flagship repository (`github.com/Indosaram/logxide` / `pypi.org/project/logxide/`).
-- **Information priorities**: (1) Flagship systems tools (`LogXide v0.4.0`, `Ferryx`); (2) Comparative repository matrix (`Language`, `Architecture`, `Status / Stars`, `Links`); (3) Published Rust/PyO3 & Axum books.
+- **Primary action**: Inspect open-source repositories and architecture write-ups.
+- **Information priorities**: (1) Hairline-ruled primary write-ups (`LogXide`, `Ferryx`); (2) Live zoomable SVG benchmark chart; (3) Clean hairline repository table & bibliography.
 
 ### Screen 4 — Article (`PostLayout`)
 
 - **Primary action**: Read long-form technical prose & inspect wide empirical SVG charts, code blocks, and images without horizontal cramping.
-- **Information priorities**: (1) Title, date, reading time, language switch (`EN <-> KO` when available), and `firstHand` measurement provenance; (2) `68ch` body prose with full-shell (`1088px`) breakout for `<figure>` charts, tables, code blocks, and images, each clickable to open `MediaLightbox`; (3) Author, topics, previous/next essay ledger, and GitHub source link below the essay.
-- **Reusable Primitive — `MediaLightbox`** (`components/MediaLightbox.tsx`): Portal dialog (`role="dialog"`, `aria-modal="true"`) shared by `Chart` (`components/charts/Chart.tsx`) and `MdxImage` (`components/MdxImage.tsx`). Uses opaque scrim (`rgba(11, 15, 20, 0.84)`, zero blur slop), `var(--bg-surface)` stage up to `min(94vw, 1400px)`, `44x44px` close button (`Esc` / backdrop dismiss), and focus restoration to trigger.
+- **Information priorities**: (1) Title, date, reading time, and `firstHand` measurement provenance; (2) `48rem` body prose with full-shell (`1088px`) breakout for `<figure>` charts, tables, code blocks, and images, each clickable to open `MediaLightbox`; (3) Author, topics, previous/next essay ledger, and GitHub source link below the essay.
+- **Reusable Primitive — `MediaLightbox`** (`components/MediaLightbox.tsx`): Portal dialog (`role="dialog"`, `aria-modal="true"`) shared by `Chart` (`components/charts/Chart.tsx`) via `ChartLightboxListener` and `MdxImage` (`components/MdxImage.tsx`). Uses opaque scrim (`rgba(11, 15, 20, 0.84)`), `var(--bg-surface)` stage up to `min(94vw, 1400px)`, `44x44px` close button (`Esc` / backdrop dismiss), and focus restoration.
 
 ## 8. Accessibility Constraints & Accepted Debt
 

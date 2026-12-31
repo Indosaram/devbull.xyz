@@ -216,17 +216,16 @@
 }
 
 .prose :where(code):not(:where(pre *)) {
-  display: inline-block;
-  max-width: 100%;
-  vertical-align: baseline;
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   font-family: var(--font-mono);
-  font-size: 0.84em;
-  line-height: 1.35;
+  font-size: 0.82em;
+  line-height: 1;
   color: var(--ink-primary);
   background-color: var(--bg-subtle);
-  border: 1px solid var(--border-hairline);
   border-radius: 4px;
-  padding: 0.08em 0.32em;
+  padding: 0.04em 0.28em;
   font-weight: 500;
   overflow-wrap: anywhere;
 }

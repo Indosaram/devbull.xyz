@@ -57,6 +57,7 @@ export const flagshipProjects: OpenSourceProject[] = [
     stack: ['Rust', 'Tauri', 'Ghostty', 'wgpu', 'Git Worktrees'],
     stars: 23,
     repoUrl: 'https://github.com/Indosaram/ferryx',
+    docsUrl: '/blog/ferryx-zero-cost-ci-optimization',
     featured: true,
     highlights: [
       'Zero-collision parallel agent execution via automatic Git worktree lifecycle management',

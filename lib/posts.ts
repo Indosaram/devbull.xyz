@@ -20,11 +20,17 @@ const DRILL_TAGS = new Set(['codingtest', 'leetcode', 'swea', 'programmers', 'sq
 const DRILL_SLUG_RE = /^(leetcode|leecode|baegjun|swea|\d{3,4}-)/i
 const EXCLUDED_TINY_SLUGS = new Set(['rusts-deref-coercion', 'how-to-setup-tgug-with-typora'])
 
-export function getPostLang(post: Pick<Blog, 'lang' | 'title' | 'summary'>): PostLang {
+export function getPostLang(
+  post: Pick<Blog, 'lang' | 'title' | 'summary'> & { body?: { raw?: string } }
+): PostLang {
   if (post.lang === 'en') return 'en'
   if (post.lang === 'ko') return 'ko'
-  const probe = `${post.title || ''} ${post.summary || ''}`
-  return /[가-힣]/.test(probe) ? 'ko' : 'en'
+  const headerProbe = `${post.title || ''} ${post.summary || ''}`
+  if (/[가-힣]/.test(headerProbe)) return 'ko'
+  const bodyRaw = post.body?.raw || ''
+  const hangulMatches = bodyRaw.match(/[가-힣]/g)
+  if (hangulMatches && hangulMatches.length >= 5) return 'ko'
+  return 'en'
 }
 
 export function isArchivePost(post: Pick<Blog, 'slug' | 'date' | 'tags' | 'draft'>): boolean {

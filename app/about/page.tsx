@@ -12,181 +12,142 @@ export const metadata = genPageMetadata({
 
 export default function AboutPage() {
   return (
-    <div className="space-y-14 pt-8 pb-8 sm:pt-12">
-      {/* Header + Obsidian Engineering Profile Specimen */}
-      <section aria-labelledby="about-heading">
-        <div className="grid items-start gap-8 border-b border-[var(--border-hairline)] pb-10 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="flex items-center gap-4">
-              <Image
-                src="/static/images/avatar.jpg"
-                alt="Indo Yoon"
-                width={72}
-                height={72}
-                className="h-18 w-18 rounded-full border border-[var(--border-hairline)] object-cover"
-              />
-              <div>
-                <div className="font-mono text-xs font-semibold text-[var(--accent-primary)]">
-                  Author &amp; Maintainer
-                </div>
-                <h1
-                  id="about-heading"
-                  className="font-display text-3xl leading-tight font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl"
-                >
-                  Indo Yoon
-                </h1>
-              </div>
-            </div>
-
-            <p className="max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-              Systems engineer and technical author focused on Rust-powered Python extensions,
-              free-threaded CPython runtimes, isolated execution workspaces for parallel coding
-              agents, and empirical analyses of LLM harness costs.
-            </p>
-
-            <div className="flex flex-wrap gap-3 pt-1">
-              {siteMetadata.github && (
-                <Link
-                  href={siteMetadata.github}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 font-mono text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] dark:text-[rgb(11,15,20)]"
-                >
-                  GitHub (@Indosaram)
-                </Link>
-              )}
-              {siteMetadata.linkedin && (
-                <Link
-                  href={siteMetadata.linkedin}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 font-mono text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
-                >
-                  LinkedIn
-                </Link>
-              )}
+    <div className="max-w-3xl space-y-12 pt-10 pb-8 sm:pt-14">
+      <header className="flex flex-col gap-6 border-b border-[var(--border-hairline)] pb-8 sm:flex-row sm:items-center">
+        <Image
+          src="/static/images/avatar.jpg"
+          alt="Indo Yoon"
+          width={88}
+          height={88}
+          className="h-22 w-22 shrink-0 rounded-full border border-[var(--border-hairline)] object-cover"
+        />
+        <div className="space-y-2">
+          <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
+            Indo Yoon
+          </h1>
+          <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
+            Systems engineer and technical author in Seoul writing about Rust, Python runtimes, CI
+            infrastructure, and coding-agent tooling.
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-xs">
+            {siteMetadata.github && (
               <Link
-                href="https://indosaram.notion.site/Indo-Yoon-9e70420f108e4b0f825b911fc6b1ad7f"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 font-mono text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+                href={siteMetadata.github}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
               >
-                Curriculum Vitae
+                GitHub
               </Link>
-            </div>
-          </div>
-
-          <div
-            data-gestalt-frame="true"
-            className="rounded-xl border border-[rgb(36,47,62)] bg-[rgb(15,20,27)] p-5 font-mono text-xs text-[rgb(241,245,249)] lg:col-span-5"
-          >
-            <div className="flex items-center justify-between border-b border-[rgb(36,47,62)] pb-3">
-              <span className="font-semibold text-[rgb(251,146,60)]">
-                Primary Engineering Focus
-              </span>
-              <span className="text-[rgb(45,212,191)]">Seoul · Global EN</span>
-            </div>
-            <dl className="mt-4 space-y-3">
-              <div>
-                <dt className="text-[rgb(163,177,196)]">Runtimes &amp; FFI</dt>
-                <dd className="mt-0.5 text-[rgb(241,245,249)]">
-                  Rust · PyO3 0.30 · Free-Threaded CPython 3.15t · Tokio / Axum
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[rgb(163,177,196)]">Agent Infrastructure</dt>
-                <dd className="mt-0.5 text-[rgb(241,245,249)]">
-                  Git worktree isolation (Ferryx) · Zero-exposure secret brokers (KeyFerryx)
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[rgb(163,177,196)]">Observability</dt>
-                <dd className="mt-0.5 text-[rgb(241,245,249)]">
-                  OpenTelemetry OTLP · Sentry SDK 3.x · Lock-free hot paths
-                </dd>
-              </div>
-            </dl>
+            )}
+            {siteMetadata.linkedin && (
+              <Link
+                href={siteMetadata.linkedin}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+              >
+                LinkedIn
+              </Link>
+            )}
+            <Link
+              href="https://indosaram.notion.site/Indo-Yoon-9e70420f108e4b0f825b911fc6b1ad7f"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+            >
+              CV
+            </Link>
+            <Link
+              href={`mailto:${siteMetadata.email}`}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+            >
+              Email
+            </Link>
           </div>
         </div>
+      </header>
+
+      <section
+        aria-labelledby="bio-heading"
+        className="space-y-4 text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[1.0625rem]"
+      >
+        <h2 id="bio-heading" className="font-display text-2xl font-bold text-[var(--ink-primary)]">
+          What I work on
+        </h2>
+        <p>
+          Most of my engineering work sits at the boundary between native Rust code and high-level
+          developer workflows: pushing Python logging and observability hot paths into lock-free
+          Rust (<strong>LogXide</strong>), building isolated Git-worktree workspaces and credential
+          brokers for parallel coding agents (<strong>Ferryx</strong>, <strong>KeyFerryx</strong>),
+          and measuring where time and money actually leak in CI and LLM harnesses.
+        </p>
+        <p>
+          Articles published on <code>devbull.xyz</code> are written in English and stick to
+          first-hand measurements, profiler traces, and reproducible diffs. Older Korean notes from
+          2020–2026 remain reachable in the{' '}
+          <Link
+            href="/archive"
+            className="font-medium text-[var(--accent-primary)] underline underline-offset-4"
+          >
+            archive
+          </Link>
+          .
+        </p>
       </section>
 
-      {/* Core Work */}
-      <section aria-labelledby="work-heading" className="space-y-6">
-        <h2 id="work-heading" className="font-display text-2xl font-bold text-[var(--ink-primary)]">
-          Selected Systems &amp; Publications
+      <section aria-labelledby="current-heading" className="space-y-5">
+        <h2
+          id="current-heading"
+          className="font-display text-2xl font-bold text-[var(--ink-primary)]"
+        >
+          Current Work
         </h2>
-
-        <div className="grid gap-5 md:grid-cols-3">
-          <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-            <div className="space-y-2">
-              <div className="font-mono text-xs font-semibold text-[var(--accent-secondary)]">
-                Rust + PyO3
-              </div>
-              <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
-                LogXide v0.4.0
-              </h3>
-              <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
-                Stdlib-compatible Python logging runtime delivering 1.52M rec/s literal and 1.37M
-                rec/s 2-thread 3.15t throughput with Sentry and OTLP built in.
+        <dl className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
+          <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-6">
+            <dt className="font-display font-bold text-[var(--ink-primary)] sm:col-span-4">
+              LogXide
+            </dt>
+            <dd className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:col-span-8">
+              <p>
+                Stdlib-compatible Rust logging runtime for CPython 3.12–3.15 and free-threaded
+                3.15t, reaching 1.52M rec/s literal and 1.37M rec/s 2-thread no-GIL throughput with
+                native Sentry and OTLP sinks.
               </p>
-            </div>
-            <div className="pt-4">
               <Link
                 href="/blog/logxide/free-threaded-python-315t"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
               >
-                Read the 3.15t architecture essay
+                Read the Python 3.15t deep dive
               </Link>
-            </div>
+            </dd>
           </div>
 
-          <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-            <div className="space-y-2">
-              <div className="font-mono text-xs font-semibold text-[var(--accent-primary)]">
-                Rust + Tauri + wgpu
-              </div>
-              <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
-                Ferryx &amp; KeyFerryx
-              </h3>
-              <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
-                GPU-rendered Ghostty terminal workspace for parallel coding agents paired with a
-                local credential broker that keeps raw API secrets out of agent context.
+          <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-6">
+            <dt className="font-display font-bold text-[var(--ink-primary)] sm:col-span-4">
+              Ferryx &amp; KeyFerryx
+            </dt>
+            <dd className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:col-span-8">
+              <p>
+                75-crate Rust/Tauri desktop terminal workspace (libghostty-vt + wgpu) for running
+                coding agents in isolated Git worktrees alongside a local credential broker that
+                keeps raw secrets out of agent transcripts.
               </p>
-            </div>
-            <div className="pt-4">
               <Link
-                href="/projects"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
+                href="/blog/ferryx-zero-cost-ci-optimization"
+                className="inline-flex min-h-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
               >
-                Explore open-source tools
+                Read the zero-cost CI case study
               </Link>
-            </div>
+            </dd>
           </div>
+        </dl>
+      </section>
 
-          <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-            <div className="space-y-2">
-              <div className="font-mono text-xs font-semibold text-[var(--ink-muted)]">
-                Books · 2024–2025
-              </div>
-              <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
-                Two Published Rust Books
-              </h3>
-              <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
-                Author of Production Backend Rust with Axum (2025) and Rust Programming for Python
-                Developers (2024), alongside companion video courses.
-              </p>
-            </div>
-            <div className="pt-4">
-              <Link
-                href="/projects#books-heading"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
-              >
-                View bibliography
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
+      <section aria-labelledby="about-books-heading" className="space-y-5">
+        <h2
+          id="about-books-heading"
+          className="font-display text-2xl font-bold text-[var(--ink-primary)]"
+        >
+          Books
+        </h2>
+        <div className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
           {publishedBooks.map((book) => (
-            <div
-              key={book.id}
-              className="flex items-center gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
-            >
+            <div key={book.id} className="flex items-start gap-4 py-5">
               <Image
                 src={book.coverSrc}
                 alt={book.titleEn}
@@ -194,12 +155,17 @@ export default function AboutPage() {
                 height={92}
                 className="h-24 w-18 shrink-0 rounded border border-[var(--border-hairline)] object-cover"
               />
-              <div>
+              <div className="space-y-1">
                 <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
                   {book.year} · {book.publisher}
                 </div>
                 <div className="font-display text-base font-bold text-[var(--ink-primary)]">
-                  {book.titleEn}
+                  <Link
+                    href={book.bookUrl}
+                    className="inline-flex min-h-[44px] items-center hover:text-[var(--accent-primary)]"
+                  >
+                    {book.titleEn}
+                  </Link>
                 </div>
                 <div
                   lang="ko"

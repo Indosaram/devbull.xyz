@@ -6,25 +6,22 @@ import ThemeSwitch from './ThemeSwitch'
 import SearchButton from './SearchButton'
 
 const Header = () => {
-  const headerClass =
-    'flex w-full items-center justify-between border-b border-[var(--border-hairline)] py-5'
-
   return (
-    <header className={headerClass}>
+    <header className="flex w-full items-center justify-between border-b border-[var(--border-hairline)] py-5">
       <Link
         href="/"
         aria-label={siteMetadata.headerTitle}
         className="inline-flex min-h-[44px] min-w-[44px] items-center gap-3 pr-2"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--bg-specimen)] font-mono text-xs font-semibold tracking-tight text-[var(--ink-on-specimen)]">
-          IY
+        <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[rgb(38,51,68)] bg-[var(--bg-specimen)] font-mono text-xs font-semibold tracking-tight text-[var(--ink-on-specimen)]">
+          IY<span className="text-[var(--specimen-amber)]">.</span>
         </span>
         <span className="flex flex-col">
-          <span className="font-display text-lg leading-tight font-bold tracking-tight text-[var(--ink-primary)]">
+          <span className="font-display text-base leading-tight font-bold tracking-tight text-[var(--ink-primary)]">
             {siteMetadata.headerTitle}
           </span>
-          <span className="hidden font-mono text-xs text-[var(--ink-muted)] md:inline">
-            devbull.xyz · systems &amp; rust
+          <span className="hidden font-mono text-xs text-[var(--ink-muted)] sm:inline">
+            devbull.xyz
           </span>
         </span>
       </Link>

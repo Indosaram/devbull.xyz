@@ -2,7 +2,14 @@ import { slug } from 'github-slugger'
 import ListLayoutWithTags from '@/layouts/ListLayoutWithTags'
 import { allBlogs } from 'contentlayer/generated'
 import { notFound } from 'next/navigation'
-import { isArchivePost, sortBlogsDesc, toSlimPost } from '@/lib/posts'
+import {
+  getEnglishEssays,
+  getPostLang,
+  getTagCounts,
+  isArchivePost,
+  sortBlogsDesc,
+  toSlimPost,
+} from '@/lib/posts'
 
 const POSTS_PER_PAGE = 15
 
@@ -19,8 +26,11 @@ export const generateStaticParams = async () => {
   }
 
   return Object.entries(tagBuckets).flatMap(([tag, posts]) => {
+    const englishCurated = posts.filter((p) => !isArchivePost(p) && getPostLang(p) === 'en')
     const curated = posts.filter((p) => !isArchivePost(p))
-    const count = (curated.length > 0 ? curated : posts).length
+    const count = (
+      englishCurated.length > 0 ? englishCurated : curated.length > 0 ? curated : posts
+    ).length
     const totalPages = Math.max(1, Math.ceil(count / POSTS_PER_PAGE))
     return Array.from({ length: totalPages }, (_, i) => ({
       tag,
@@ -39,13 +49,26 @@ export default async function TagPage(props: { params: Promise<{ tag: string; pa
       (post) => !post.draft && post.tags && post.tags.map((t) => slug(t)).includes(tag)
     )
   )
-  const curatedFirst = matching.filter((p) => !isArchivePost(p))
-  const effectiveList = (curatedFirst.length > 0 ? curatedFirst : matching).map(toSlimPost)
+  const englishCurated = matching.filter((p) => !isArchivePost(p) && getPostLang(p) === 'en')
+  const curatedFallback = matching.filter((p) => !isArchivePost(p))
+  const effectiveList = (
+    englishCurated.length > 0
+      ? englishCurated
+      : curatedFallback.length > 0
+        ? curatedFallback
+        : matching
+  ).map(toSlimPost)
+
   const totalPages = Math.max(1, Math.ceil(effectiveList.length / POSTS_PER_PAGE))
 
   if (pageNumber <= 0 || pageNumber > totalPages || Number.isNaN(pageNumber)) {
     return notFound()
   }
+
+  const englishTagMap = getTagCounts(getEnglishEssays(allBlogs))
+  const tagCountsOverride = Object.fromEntries(
+    Object.entries(englishTagMap).map(([k, v]) => [k, v.count])
+  )
 
   const initialDisplayPosts = effectiveList.slice(
     POSTS_PER_PAGE * (pageNumber - 1),
@@ -56,10 +79,10 @@ export default async function TagPage(props: { params: Promise<{ tag: string; pa
     <ListLayoutWithTags
       initialDisplayPosts={initialDisplayPosts}
       pagination={{ currentPage: pageNumber, totalPages }}
-      title={`Topic · ${tag}`}
+      title={`Topic: ${tag}`}
       basePath={`tags/${tag}`}
-      activeTab="tag"
       activeTag={tag}
+      tagCountsOverride={tagCountsOverride}
     />
   )
 }

@@ -4,7 +4,14 @@ import ListLayoutWithTags from '@/layouts/ListLayoutWithTags'
 import { allBlogs } from 'contentlayer/generated'
 import { genPageMetadata } from 'app/seo'
 import { Metadata } from 'next'
-import { isArchivePost, sortBlogsDesc, toSlimPost } from '@/lib/posts'
+import {
+  getEnglishEssays,
+  getPostLang,
+  getTagCounts,
+  isArchivePost,
+  sortBlogsDesc,
+  toSlimPost,
+} from '@/lib/posts'
 
 const POSTS_PER_PAGE = 15
 
@@ -46,8 +53,20 @@ export default async function TagPage(props: { params: Promise<{ tag: string }> 
       (post) => !post.draft && post.tags && post.tags.map((t) => slug(t)).includes(tag)
     )
   )
-  const curatedFirst = matching.filter((p) => !isArchivePost(p))
-  const effectiveList = (curatedFirst.length > 0 ? curatedFirst : matching).map(toSlimPost)
+  const englishCurated = matching.filter((p) => !isArchivePost(p) && getPostLang(p) === 'en')
+  const curatedFallback = matching.filter((p) => !isArchivePost(p))
+  const effectiveList = (
+    englishCurated.length > 0
+      ? englishCurated
+      : curatedFallback.length > 0
+        ? curatedFallback
+        : matching
+  ).map(toSlimPost)
+
+  const englishTagMap = getTagCounts(getEnglishEssays(allBlogs))
+  const tagCountsOverride = Object.fromEntries(
+    Object.entries(englishTagMap).map(([k, v]) => [k, v.count])
+  )
 
   const totalPages = Math.max(1, Math.ceil(effectiveList.length / POSTS_PER_PAGE))
   const initialDisplayPosts = effectiveList.slice(0, POSTS_PER_PAGE)
@@ -56,10 +75,10 @@ export default async function TagPage(props: { params: Promise<{ tag: string }> 
     <ListLayoutWithTags
       initialDisplayPosts={initialDisplayPosts}
       pagination={{ currentPage: 1, totalPages }}
-      title={`Topic · ${tag}`}
+      title={`Topic: ${tag}`}
       basePath={`tags/${tag}`}
-      activeTab="tag"
       activeTag={tag}
+      tagCountsOverride={tagCountsOverride}
     />
   )
 }

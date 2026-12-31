@@ -3,7 +3,7 @@ import { allBlogs } from 'contentlayer/generated'
 import { getEnglishEssays, getTagCounts } from '@/lib/posts'
 import { notFound } from 'next/navigation'
 
-const POSTS_PER_PAGE = 12
+const POSTS_PER_PAGE = 15
 
 export const generateStaticParams = async () => {
   const posts = getEnglishEssays(allBlogs)
@@ -32,10 +32,9 @@ export default async function Page(props: { params: Promise<{ page: string }> })
     <ListLayoutWithTags
       initialDisplayPosts={initialDisplayPosts}
       pagination={{ currentPage: pageNumber, totalPages }}
-      title="English Essays"
-      subtitle="Empirical systems benchmarks, Rust/PyO3 internals, and LLM harness cost analyses."
+      title="Essays"
+      subtitle="Benchmarks, postmortems, and implementation notes on Rust, CPython internals, and developer infrastructure."
       basePath="blog"
-      activeTab="en"
       tagCountsOverride={tagCountsOverride}
     />
   )

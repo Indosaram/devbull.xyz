@@ -3,12 +3,12 @@ import { genPageMetadata } from 'app/seo'
 import ListLayoutWithTags from '@/layouts/ListLayoutWithTags'
 import { getEnglishEssays, getTagCounts } from '@/lib/posts'
 
-const POSTS_PER_PAGE = 12
+const POSTS_PER_PAGE = 15
 
 export const metadata = genPageMetadata({
-  title: 'English Essays',
+  title: 'Essays',
   description:
-    'First-hand systems, Rust/Python runtime, and AI agent engineering essays by Indo Yoon.',
+    'First-hand systems, Rust/Python runtime, CI infrastructure, and AI agent engineering essays by Indo Yoon.',
 })
 
 export default async function BlogPage() {
@@ -22,10 +22,9 @@ export default async function BlogPage() {
     <ListLayoutWithTags
       initialDisplayPosts={initialDisplayPosts}
       pagination={{ currentPage: 1, totalPages }}
-      title="English Essays"
-      subtitle="Empirical systems benchmarks, Rust/PyO3 internals, and LLM harness cost analyses."
+      title="Essays"
+      subtitle="Benchmarks, postmortems, and implementation notes on Rust, CPython internals, and developer infrastructure."
       basePath="blog"
-      activeTab="en"
       tagCountsOverride={tagCountsOverride}
     />
   )
