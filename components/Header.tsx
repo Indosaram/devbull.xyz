@@ -4,6 +4,7 @@ import Link from './Link'
 import MobileNav from './MobileNav'
 import ThemeSwitch from './ThemeSwitch'
 import SearchButton from './SearchButton'
+import { Github, Linkedin } from './social-icons/icons'
 
 const Header = () => {
   return (
@@ -40,6 +41,26 @@ const Header = () => {
               </Link>
             ))}
         </nav>
+        {siteMetadata.linkedin && (
+          <Link
+            href={siteMetadata.linkedin}
+            aria-label="LinkedIn"
+            title="LinkedIn"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+          >
+            <Linkedin className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+          </Link>
+        )}
+        {siteMetadata.github && (
+          <Link
+            href={siteMetadata.github}
+            aria-label="GitHub"
+            title="GitHub"
+            className="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)] sm:inline-flex"
+          >
+            <Github className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+          </Link>
+        )}
         <SearchButton />
         <ThemeSwitch />
         <MobileNav />

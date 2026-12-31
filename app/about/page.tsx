@@ -82,7 +82,7 @@ export default function AboutPage() {
             {siteMetadata.linkedin && (
               <Link
                 href={siteMetadata.linkedin}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
               >
                 LinkedIn
               </Link>
@@ -136,12 +136,22 @@ export default function AboutPage() {
       </section>
 
       <section aria-labelledby="experience-heading" className="space-y-5">
-        <h2
-          id="experience-heading"
-          className="font-display text-2xl font-bold text-[var(--ink-primary)]"
-        >
-          Experience
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <h2
+            id="experience-heading"
+            className="font-display text-2xl font-bold text-[var(--ink-primary)]"
+          >
+            Experience
+          </h2>
+          {siteMetadata.linkedin && (
+            <Link
+              href={siteMetadata.linkedin}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
+            >
+              LinkedIn profile
+            </Link>
+          )}
+        </div>
         <ol className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
           {experience.map((item) => (
             <li

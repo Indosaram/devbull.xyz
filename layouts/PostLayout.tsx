@@ -122,27 +122,57 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               <div className="mb-3 font-mono text-xs font-semibold text-[var(--ink-muted)]">
                 Author
               </div>
-              {authorDetails.map((author) => (
-                <div className="flex items-center gap-3" key={author.name}>
-                  {author.avatar && (
-                    <Image
-                      src={author.avatar}
-                      width={44}
-                      height={44}
-                      alt={author.name}
-                      className="h-11 w-11 rounded-full border border-[var(--border-hairline)] object-cover"
-                    />
-                  )}
-                  <div>
-                    <div className="font-display text-sm font-bold text-[var(--ink-primary)]">
-                      {author.name}
+              {authorDetails.map((author) => {
+                const linkedinUrl = author.linkedin || siteMetadata.linkedin
+                const githubUrl = author.github || siteMetadata.github
+                return (
+                  <div className="space-y-3" key={author.name}>
+                    <div className="flex items-center gap-3">
+                      {author.avatar && (
+                        <Image
+                          src={author.avatar}
+                          width={44}
+                          height={44}
+                          alt={author.name}
+                          className="h-11 w-11 rounded-full border border-[var(--border-hairline)] object-cover"
+                        />
+                      )}
+                      <div>
+                        <div className="font-display text-sm font-bold text-[var(--ink-primary)]">
+                          {author.name}
+                        </div>
+                        <div className="text-xs text-[var(--ink-muted)]">
+                          {author.occupation || 'Software Engineer at SAP Labs Korea'}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-xs text-[var(--ink-muted)]">
-                      Systems, Rust &amp; AI Engineering
+                    <div className="flex flex-wrap items-center gap-1 font-mono text-xs">
+                      {linkedinUrl && (
+                        <Link
+                          href={linkedinUrl}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
+                        >
+                          LinkedIn
+                        </Link>
+                      )}
+                      {githubUrl && (
+                        <Link
+                          href={githubUrl}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+                        >
+                          GitHub
+                        </Link>
+                      )}
+                      <Link
+                        href="/about"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+                      >
+                        About
+                      </Link>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
 
               {tags && tags.filter((t) => t && t.toLowerCase() !== 'none').length > 0 && (
                 <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">

@@ -1,5 +1,6 @@
 import Link from '@/components/Link'
 import Image from '@/components/Image'
+import siteMetadata from '@/data/siteMetadata'
 import { flagshipProjects, publishedBooks } from '@/data/projectsData'
 import type { SlimPost } from '@/lib/posts'
 
@@ -61,6 +62,36 @@ export default function Home({ posts }: HomeProps) {
             </Link>
             .
           </p>
+          <div className="flex flex-wrap items-center gap-1 pt-1 font-mono text-xs">
+            {siteMetadata.linkedin && (
+              <Link
+                href={siteMetadata.linkedin}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
+              >
+                LinkedIn
+              </Link>
+            )}
+            {siteMetadata.github && (
+              <Link
+                href={siteMetadata.github}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+              >
+                GitHub
+              </Link>
+            )}
+            <Link
+              href="/about"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+            >
+              About
+            </Link>
+            <Link
+              href={`mailto:${siteMetadata.email}`}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+            >
+              Email
+            </Link>
+          </div>
         </div>
       </section>
 
