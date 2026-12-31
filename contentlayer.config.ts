@@ -21,7 +21,7 @@ import rehypeCitation from 'rehype-citation'
 import rehypePrismPlus from 'rehype-prism-plus'
 import rehypePresetMinify from 'rehype-preset-minify'
 import siteMetadata from './data/siteMetadata'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer.js'
+import { sortPosts } from 'pliny/utils/contentlayer.js'
 import prettier from 'prettier'
 
 function absoluteAsset(src: string | undefined) {
@@ -107,10 +107,16 @@ function createSearchIndex(allBlogs) {
     siteMetadata?.search?.provider === 'kbar' &&
     siteMetadata.search.kbarConfig.searchDocumentsPath
   ) {
-    const curated = allBlogs.filter((p) => !p.draft && !isArchiveBlog(p))
+    const curated = sortPosts(allBlogs.filter((p) => !p.draft && !isArchiveBlog(p))).map((p) => ({
+      title: p.title,
+      summary: p.summary || p.description || '',
+      date: p.date,
+      path: p.path,
+      tags: p.tags || [],
+    }))
     writeFileSync(
       `public/${path.basename(siteMetadata.search.kbarConfig.searchDocumentsPath)}`,
-      JSON.stringify(allCoreContent(sortPosts(curated)))
+      JSON.stringify(curated)
     )
     console.log(`Local search index generated (${curated.length} curated essays)...`)
   }

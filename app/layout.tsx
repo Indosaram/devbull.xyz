@@ -10,7 +10,7 @@ import SectionContainer from '@/components/SectionContainer'
 import Footer from '@/components/Footer'
 import siteMetadata from '@/data/siteMetadata'
 import { ThemeProviders } from './theme-providers'
-import { Metadata } from 'next'
+import { Metadata, Viewport } from 'next'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -30,6 +30,15 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains-mono',
 })
 
+const basePath = process.env.BASE_PATH || ''
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f8f8f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0f14' },
+  ],
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteMetadata.siteUrl),
   title: {
@@ -37,6 +46,29 @@ export const metadata: Metadata = {
     template: `%s | Indo Yoon`,
   },
   description: siteMetadata.description,
+  icons: {
+    icon: [
+      { url: `${basePath}/static/favicons/favicon.svg`, type: 'image/svg+xml' },
+      { url: `${basePath}/static/favicons/favicon-32x32.png`, sizes: '32x32', type: 'image/png' },
+      { url: `${basePath}/static/favicons/favicon-16x16.png`, sizes: '16x16', type: 'image/png' },
+    ],
+    shortcut: [`${basePath}/favicon.ico`],
+    apple: [
+      {
+        url: `${basePath}/static/favicons/apple-touch-icon.png`,
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
+    other: [
+      {
+        rel: 'mask-icon',
+        url: `${basePath}/static/favicons/safari-pinned-tab.svg`,
+        color: '#b43a0c',
+      },
+    ],
+  },
+  manifest: `${basePath}/static/favicons/site.webmanifest`,
   openGraph: {
     title: siteMetadata.title,
     description: siteMetadata.description,
@@ -49,7 +81,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: './',
     types: {
-      'application/rss+xml': `${siteMetadata.siteUrl}/feed.xml`,
+      'application/rss+xml': [
+        { title: 'Indo Yoon — English Essays', url: `${siteMetadata.siteUrl}/feed.xml` },
+        { title: 'Indo Yoon — Korean Essays', url: `${siteMetadata.siteUrl}/feed-ko.xml` },
+      ],
     },
   },
   robots: {
@@ -68,55 +103,18 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     images: [siteMetadata.socialBanner],
   },
+  other: {
+    'msapplication-TileColor': '#0f141b',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const basePath = process.env.BASE_PATH || ''
-
   return (
     <html
       lang={siteMetadata.language}
       className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} scroll-smooth`}
       suppressHydrationWarning
     >
-      <link
-        rel="apple-touch-icon"
-        sizes="76x76"
-        href={`${basePath}/static/favicons/apple-touch-icon.png`}
-      />
-      <link
-        rel="icon"
-        type="image/png"
-        sizes="32x32"
-        href={`${basePath}/static/favicons/favicon-32x32.png`}
-      />
-      <link
-        rel="icon"
-        type="image/png"
-        sizes="16x16"
-        href={`${basePath}/static/favicons/favicon-16x16.png`}
-      />
-      <link rel="manifest" href={`${basePath}/static/favicons/site.webmanifest`} />
-      <link
-        rel="mask-icon"
-        href={`${basePath}/static/favicons/safari-pinned-tab.svg`}
-        color="#b43a0c"
-      />
-      <meta name="msapplication-TileColor" content="#0f141b" />
-      <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f8f6" />
-      <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14" />
-      <link
-        rel="alternate"
-        type="application/rss+xml"
-        title="Indo Yoon — English Essays"
-        href={`${basePath}/feed.xml`}
-      />
-      <link
-        rel="alternate"
-        type="application/rss+xml"
-        title="Indo Yoon — Korean Essays"
-        href={`${basePath}/feed-ko.xml`}
-      />
       <body className="min-h-screen bg-[var(--bg-canvas)] pl-[calc(100vw-100%)] text-[var(--ink-primary)] antialiased">
         <ThemeProviders>
           <Analytics analyticsConfig={siteMetadata.analytics as AnalyticsConfig} />
