@@ -17,9 +17,11 @@ export interface OpenSourceProject {
 export interface PublishedBook {
   id: string
   titleEn: string
-  titleKo: string
+  titleKo?: string
   year: string
   publisher: string
+  edition: string
+  isbn?: string
   coverSrc: string
   summary: string
   topics: string[]
@@ -122,11 +124,25 @@ export const flagshipProjects: OpenSourceProject[] = [
 
 export const publishedBooks: PublishedBook[] = [
   {
+    id: 'beginning-axum-apress',
+    titleEn: 'Beginning Axum: Learning Modern Web Development With Rust',
+    year: '2026',
+    publisher: 'Apress (Springer Nature)',
+    edition: 'English edition',
+    isbn: '979-8-8688-2630-6',
+    coverSrc: '/static/images/2026/beginning-axum-apress.jpg',
+    summary:
+      'Hands-on guide to modern backend development in Rust with Axum — covering Tokio async runtimes, Tower middleware and JWT authentication, SeaORM with PostgreSQL, WebSockets, and deploying a real-time chat server.',
+    topics: ['Rust', 'Axum', 'Tokio', 'Tower', 'SeaORM', 'WebSockets'],
+    bookUrl: 'https://link.springer.com/book/10.1007/979-8-8688-2631-3',
+  },
+  {
     id: 'axum-rust-book',
     titleEn: 'Production Backend Rust with Axum',
     titleKo: '실전 백엔드 러스트 Axum 프로그래밍',
     year: '2025',
     publisher: 'LUVIT',
+    edition: 'Korean edition',
     coverSrc: '/static/images/2025/axum_book.jpg',
     summary:
       'Project-driven guide to building high-concurrency Rust web services on Tokio and Axum — covering type-safe routing, Tower middleware, SQLx connection pooling, SSE/WebSockets, and cloud deployment.',
@@ -139,9 +155,10 @@ export const publishedBooks: PublishedBook[] = [
     titleKo: '파이썬과 비교하며 배우는 러스트 프로그래밍',
     year: '2024',
     publisher: 'Yes24 / Inflearn',
+    edition: 'Korean edition',
     coverSrc: '/static/images/2024/06/Capture-2024-06-10-215709.png',
     summary:
-      'Side-by-side bridge from Python to Rust ownership, lifetimes, Fearless Concurrency, async runtimes, and shipping native Python extension modules with PyO3.',
+      'Side-by-side bridge from Python to Rust ownership, lifetimes, concurrency, async runtimes, and shipping native Python extension modules with PyO3.',
     topics: ['Rust', 'Python', 'PyO3', 'Ownership', 'Concurrency'],
     bookUrl: 'https://www.yes24.com/Product/Goods/126578252',
     courseUrl: 'https://inf.run/Gb1up',

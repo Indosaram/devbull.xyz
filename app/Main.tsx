@@ -31,22 +31,35 @@ export default function Home({ posts }: HomeProps) {
             Notes on Rust, Python runtimes, and systems engineering.
           </h1>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-            I&apos;m Indo Yoon — author of{' '}
+            I&apos;m Indo Yoon — software engineer at SAP Labs Korea, author of{' '}
+            <Link
+              href="https://link.springer.com/book/10.1007/979-8-8688-2631-3"
+              className="font-medium text-[var(--ink-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
+            >
+              <em>Beginning Axum</em>
+            </Link>{' '}
+            (Apress), and creator of{' '}
             <Link
               href="https://github.com/Indosaram/logxide"
               className="font-medium text-[var(--ink-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
             >
               LogXide
-            </Link>{' '}
-            and{' '}
+            </Link>
+            ,{' '}
             <Link
               href="https://github.com/Indosaram/ferryx"
               className="font-medium text-[var(--ink-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
             >
               Ferryx
             </Link>
-            , and two books on Rust and Axum. This site collects profiler-backed benchmarks,
-            postmortems, and notes on developer infrastructure.
+            , and{' '}
+            <Link
+              href="https://github.com/Indosaram/openpeach"
+              className="font-medium text-[var(--ink-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
+            >
+              OpenPeach
+            </Link>
+            .
           </p>
         </div>
       </section>
@@ -151,21 +164,21 @@ export default function Home({ posts }: HomeProps) {
         >
           Books
         </h2>
-        <div className="grid gap-8 border-t border-[var(--border-hairline)] pt-6 md:grid-cols-2">
+        <div className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
           {publishedBooks.map((book) => (
-            <div key={book.id} className="flex items-start gap-5">
+            <div key={book.id} className="flex items-start gap-5 py-6">
               <Image
                 src={book.coverSrc}
                 alt={book.titleEn}
-                width={80}
-                height={106}
-                className="h-28 w-20 shrink-0 rounded border border-[var(--border-hairline)] object-cover"
+                width={76}
+                height={108}
+                className="h-28 w-[76px] shrink-0 rounded border border-[var(--border-hairline)] object-cover"
               />
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-                  {book.year} · {book.publisher}
+                  {book.year} · {book.publisher} · {book.edition}
                 </div>
-                <h3 className="font-display text-base leading-snug font-bold text-[var(--ink-primary)]">
+                <h3 className="font-display text-lg leading-snug font-bold text-[var(--ink-primary)]">
                   <Link
                     href={book.bookUrl}
                     className="inline-flex min-h-[44px] items-center hover:text-[var(--accent-primary)]"
@@ -173,7 +186,7 @@ export default function Home({ posts }: HomeProps) {
                     {book.titleEn}
                   </Link>
                 </h3>
-                <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+                <p className="max-w-3xl text-sm leading-relaxed text-[var(--ink-secondary)]">
                   {book.summary}
                 </p>
               </div>

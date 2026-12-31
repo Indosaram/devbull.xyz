@@ -7,8 +7,48 @@ import { genPageMetadata } from 'app/seo'
 export const metadata = genPageMetadata({
   title: 'About Indo Yoon',
   description:
-    'Indo Yoon — Systems, Rust/Python runtime, and AI infrastructure engineer; creator of LogXide and Ferryx; author of two books on Rust and Axum.',
+    'Indo Yoon — Software Engineer at SAP Labs Korea; author of Beginning Axum (Apress); creator of LogXide, Ferryx, and OpenPeach.',
 })
+
+const experience = [
+  {
+    company: 'SAP',
+    role: 'Software Engineer',
+    period: 'Jul 2021 – Present',
+    detail: 'South Korea · Cloud infrastructure, CI/CD, Linux, Python, Rust',
+  },
+  {
+    company: 'Upennsolution',
+    role: 'Research Engineer',
+    period: 'Mar 2021 – Jul 2021',
+    detail: 'Linux, Python, backend & cloud infrastructure',
+  },
+  {
+    company: 'Mars Auto, Inc.',
+    role: 'Researcher',
+    period: 'Sep 2020 – Jan 2021',
+    detail: 'Linux, Python',
+  },
+  {
+    company: 'Hanwha Corporation',
+    role: 'Junior Software Engineer',
+    period: 'Dec 2018 – Feb 2020',
+    detail: 'SW Development for Embedded Systems',
+  },
+]
+
+const education = [
+  {
+    school: 'Seoul National University',
+    degree: 'M.Eng., Mechanical & Aerospace Engineering',
+    period: '2016 – 2018',
+  },
+  {
+    school: 'Seoul National University',
+    degree: 'B.E., Mechanical & Aerospace Engineering',
+    period: '2010 – 2016',
+  },
+]
 
 export default function AboutPage() {
   return (
@@ -26,8 +66,9 @@ export default function AboutPage() {
             Indo Yoon
           </h1>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
-            Systems engineer and technical author in Seoul writing about Rust, Python runtimes, CI
-            infrastructure, and coding-agent tooling.
+            Software Engineer at SAP Labs Korea and author of <em>Beginning Axum</em> (Apress).
+            Interested in cloud infrastructure, containers, and systems tooling in Rust, Python, Go,
+            and TypeScript.
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-xs">
             {siteMetadata.github && (
@@ -67,20 +108,23 @@ export default function AboutPage() {
         className="space-y-4 text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[1.0625rem]"
       >
         <h2 id="bio-heading" className="font-display text-2xl font-bold text-[var(--ink-primary)]">
-          What I work on
+          Bio
         </h2>
         <p>
-          Most of my engineering work sits at the boundary between native systems code and
-          high-level developer workflows: pushing Python logging and observability hot paths into
-          lock-free Rust (<strong>LogXide</strong>), building isolated Git-worktree workspaces for
-          parallel coding agents (<strong>Ferryx</strong>), running unmodified mobile apps in the
-          browser without an OS VM (<strong>OpenPeach</strong>), and measuring where time and money
-          actually leak in CI and LLM harnesses.
+          I&apos;m a backend and infrastructure engineer working at <strong>SAP Labs Korea</strong>{' '}
+          with a focus on cloud infrastructure, containers (Kubernetes, Mesos, Docker), and polyglot
+          systems written in Python, Rust, Go, and JavaScript/TypeScript.
         </p>
         <p>
-          Articles published on <code>devbull.xyz</code> are written in English and stick to
-          first-hand measurements, profiler traces, and reproducible diffs. Older Korean notes from
-          2020–2026 remain reachable in the{' '}
+          Outside day-to-day infrastructure work, I enjoy learning and sharing through technical
+          books and open source — pushing Python logging into lock-free Rust (
+          <strong>LogXide</strong>), building isolated Git-worktree workspaces for coding agents (
+          <strong>Ferryx</strong>), and running unmodified mobile apps directly in the browser
+          without an OS VM (<strong>OpenPeach</strong>).
+        </p>
+        <p>
+          New articles on <code>devbull.xyz</code> are published in English and stick to first-hand
+          measurements and reproducible diffs. Older Korean notes remain accessible in the{' '}
           <Link
             href="/archive"
             className="font-medium text-[var(--accent-primary)] underline underline-offset-4"
@@ -91,12 +135,66 @@ export default function AboutPage() {
         </p>
       </section>
 
+      <section aria-labelledby="experience-heading" className="space-y-5">
+        <h2
+          id="experience-heading"
+          className="font-display text-2xl font-bold text-[var(--ink-primary)]"
+        >
+          Experience
+        </h2>
+        <ol className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
+          {experience.map((item) => (
+            <li
+              key={`${item.company}-${item.period}`}
+              className="grid gap-1 py-4 sm:grid-cols-12 sm:gap-6"
+            >
+              <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums sm:col-span-4 sm:pt-1">
+                {item.period}
+              </div>
+              <div className="space-y-1 sm:col-span-8">
+                <div className="font-display text-base font-bold text-[var(--ink-primary)]">
+                  {item.role} · {item.company}
+                </div>
+                <p className="text-sm text-[var(--ink-secondary)]">{item.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="education-heading" className="space-y-5">
+        <h2
+          id="education-heading"
+          className="font-display text-2xl font-bold text-[var(--ink-primary)]"
+        >
+          Education
+        </h2>
+        <ol className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
+          {education.map((ed) => (
+            <li
+              key={`${ed.school}-${ed.period}`}
+              className="grid gap-1 py-4 sm:grid-cols-12 sm:gap-6"
+            >
+              <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums sm:col-span-4 sm:pt-1">
+                {ed.period}
+              </div>
+              <div className="space-y-0.5 sm:col-span-8">
+                <div className="font-display text-base font-bold text-[var(--ink-primary)]">
+                  {ed.school}
+                </div>
+                <p className="text-sm text-[var(--ink-secondary)]">{ed.degree}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <section aria-labelledby="current-heading" className="space-y-5">
         <h2
           id="current-heading"
           className="font-display text-2xl font-bold text-[var(--ink-primary)]"
         >
-          Current Work
+          Open Source
         </h2>
         <dl className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
           <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-6">
@@ -172,12 +270,13 @@ export default function AboutPage() {
                 src={book.coverSrc}
                 alt={book.titleEn}
                 width={68}
-                height={92}
-                className="h-24 w-18 shrink-0 rounded border border-[var(--border-hairline)] object-cover"
+                height={96}
+                className="h-24 w-[68px] shrink-0 rounded border border-[var(--border-hairline)] object-cover"
               />
               <div className="space-y-1">
                 <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-                  {book.year} · {book.publisher}
+                  {book.year} · {book.publisher} · {book.edition}
+                  {book.isbn ? ` · ISBN ${book.isbn}` : ''}
                 </div>
                 <div className="font-display text-base font-bold text-[var(--ink-primary)]">
                   <Link
@@ -187,13 +286,15 @@ export default function AboutPage() {
                     {book.titleEn}
                   </Link>
                 </div>
-                <div
-                  lang="ko"
-                  style={{ wordBreak: 'keep-all' }}
-                  className="text-xs text-[var(--ink-muted)]"
-                >
-                  {book.titleKo}
-                </div>
+                {book.titleKo && (
+                  <div
+                    lang="ko"
+                    style={{ wordBreak: 'keep-all' }}
+                    className="text-xs text-[var(--ink-muted)]"
+                  >
+                    {book.titleKo}
+                  </div>
+                )}
               </div>
             </div>
           ))}

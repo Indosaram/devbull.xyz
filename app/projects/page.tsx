@@ -24,8 +24,8 @@ export default function ProjectsPage() {
             Projects &amp; Books
           </h1>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-            Open-source Rust extensions for Python, workspace tooling for parallel coding agents,
-            and two published books on Rust backend and systems programming.
+            Open-source Rust extensions for Python, workspace and simulator tooling for coding
+            agents, and three published books on Rust backend and systems programming.
           </p>
         </div>
       </header>
@@ -170,28 +170,31 @@ export default function ProjectsPage() {
           Published Books
         </h2>
 
-        <div className="grid gap-10 border-t border-[var(--border-hairline)] pt-6 md:grid-cols-2">
+        <div className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
           {publishedBooks.map((book) => (
-            <article key={book.id} className="flex flex-col gap-5 sm:flex-row">
+            <article key={book.id} className="flex flex-col gap-5 py-6 sm:flex-row">
               <Image
                 src={book.coverSrc}
                 alt={book.titleEn}
-                width={108}
-                height={144}
-                className="h-36 w-28 shrink-0 rounded border border-[var(--border-hairline)] object-cover"
+                width={104}
+                height={148}
+                className="h-36 w-[104px] shrink-0 rounded border border-[var(--border-hairline)] object-cover"
               />
-              <div className="flex flex-col justify-between space-y-3">
+              <div className="flex min-w-0 flex-col justify-between space-y-3">
                 <div className="space-y-1.5">
                   <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums">
-                    {book.year} · {book.publisher} · Korean edition
+                    {book.year} · {book.publisher} · {book.edition}
+                    {book.isbn ? ` · ISBN ${book.isbn}` : ''}
                   </div>
-                  <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
+                  <h3 className="font-display text-xl font-bold text-[var(--ink-primary)]">
                     {book.titleEn}
                   </h3>
-                  <p lang="ko" className="text-xs font-medium text-[var(--ink-muted)]">
-                    {book.titleKo}
-                  </p>
-                  <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  {book.titleKo && (
+                    <p lang="ko" className="text-xs font-medium text-[var(--ink-muted)]">
+                      {book.titleKo}
+                    </p>
+                  )}
+                  <p className="max-w-3xl text-sm leading-relaxed text-[var(--ink-secondary)]">
                     {book.summary}
                   </p>
                 </div>
