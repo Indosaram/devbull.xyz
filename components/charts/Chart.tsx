@@ -1,19 +1,14 @@
-'use client'
-
-import { useState } from 'react'
 import svgData from './svg-data.json'
-import { MediaLightbox } from '../MediaLightbox'
 
 type ChartId = keyof typeof svgData
 
 // MDX wraps bare text nodes in <p>, and <p> inside <text> makes the HTML parser
 // close the <svg> early, so the figures are injected as a raw string instead.
 //
-// Below `md` the column is narrower than the 720-unit viewBox, so hold 640px
-// width and scroll horizontally; on tablet/desktop the wide breakout column lets
-// the SVG expand cleanly up to ~1,048px, and clicking opens a full-viewport modal.
+// Keep Chart hook-free: legacy MDX posts import this file directly via mdx-bundler
+// (esbuild), which strips 'use client' and evaluates it inside the RSC bundle.
+// Click-to-zoom is handled by ChartLightboxListener via data-chart-* attributes.
 export function Chart({ id, lang }: { id: ChartId; lang?: 'ko' | 'en' }) {
-  const [open, setOpen] = useState(false)
   const key = (lang === 'en' ? `${id}En` : id) as ChartId
   const svgHtml = svgData[key]
   const headingMatch = svgHtml.match(/<text[^>]*>([^<]+)<\/text>/)
@@ -25,11 +20,11 @@ export function Chart({ id, lang }: { id: ChartId; lang?: 'ko' | 'en' }) {
     .replace(/&quot;/g, '"')
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-chart-zoom="true" data-chart-title={title}>
       <div className="flex items-center justify-end">
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          data-chart-expand="true"
           aria-label={`Expand chart: ${title}`}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 font-mono text-xs font-medium text-[var(--ink-secondary)] transition-opacity hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
         >
@@ -51,20 +46,12 @@ export function Chart({ id, lang }: { id: ChartId; lang?: 'ko' | 'en' }) {
       </div>
 
       <div
-        role="presentation"
-        onClick={() => setOpen(true)}
+        data-chart-stage="true"
         className="cursor-zoom-in overflow-x-auto"
         title="Click to expand figure"
       >
         <div className="min-w-[640px] md:min-w-0" dangerouslySetInnerHTML={{ __html: svgHtml }} />
       </div>
-
-      <MediaLightbox open={open} title={title} onClose={() => setOpen(false)}>
-        <div
-          className="mx-auto w-full min-w-[680px]"
-          dangerouslySetInnerHTML={{ __html: svgHtml }}
-        />
-      </MediaLightbox>
     </div>
   )
 }

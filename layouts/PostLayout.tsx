@@ -7,6 +7,7 @@ import Image from '@/components/Image'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
+import { ChartLightboxListener } from '@/components/MediaLightbox'
 import { getPostLang } from '@/lib/posts'
 
 const editUrl = (path: string) => `${siteMetadata.siteRepo}/blob/main/data/${path}`
@@ -47,6 +48,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
   return (
     <div className="pt-8 pb-10 sm:pt-12">
       <ScrollTopAndComment />
+      <ChartLightboxListener />
       <article
         lang={effectiveLang}
         style={effectiveLang === 'ko' ? { wordBreak: 'keep-all' } : undefined}

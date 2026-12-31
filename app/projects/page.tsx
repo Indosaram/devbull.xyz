@@ -1,6 +1,7 @@
 import Link from '@/components/Link'
 import Image from '@/components/Image'
 import { Chart } from '@/components/charts/Chart'
+import { ChartLightboxListener } from '@/components/MediaLightbox'
 import { flagshipProjects, publishedBooks } from '@/data/projectsData'
 import { genPageMetadata } from 'app/seo'
 
@@ -15,6 +16,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-16 pt-8 pb-8 sm:pt-12">
+      <ChartLightboxListener />
       {/* Header */}
       <header className="grid items-end gap-6 border-b border-[var(--border-hairline)] pb-8 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-7">

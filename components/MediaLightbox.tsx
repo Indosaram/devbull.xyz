@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 interface MediaLightboxProps {
@@ -94,5 +94,42 @@ export function MediaLightbox({ open, title, caption, onClose, children }: Media
       </div>
     </div>,
     document.body
+  )
+}
+
+export function ChartLightboxListener() {
+  const [active, setActive] = useState<{ title: string; svgHtml: string } | null>(null)
+
+  useEffect(() => {
+    const handleClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null
+      if (!target) return
+      const trigger = target.closest('[data-chart-expand="true"], [data-chart-stage="true"]')
+      if (!trigger) return
+      const wrapper = trigger.closest('[data-chart-zoom="true"]') as HTMLElement | null
+      if (!wrapper) return
+      const svg = wrapper.querySelector('[data-chart-stage="true"] svg')
+      if (!svg) return
+      const title = wrapper.getAttribute('data-chart-title') || 'Expanded figure'
+      setActive({ title, svgHtml: svg.outerHTML })
+    }
+
+    document.addEventListener('click', handleClick)
+    return () => document.removeEventListener('click', handleClick)
+  }, [])
+
+  return (
+    <MediaLightbox
+      open={Boolean(active)}
+      title={active?.title || 'Expanded figure'}
+      onClose={() => setActive(null)}
+    >
+      {active && (
+        <div
+          className="mx-auto w-full min-w-[680px]"
+          dangerouslySetInnerHTML={{ __html: active.svgHtml }}
+        />
+      )}
+    </MediaLightbox>
   )
 }
