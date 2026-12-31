@@ -4,7 +4,7 @@ const siteMetadata = {
   author: 'Indo Yoon',
   headerTitle: 'Indo Yoon',
   description:
-    'First-hand engineering essays and open-source systems by Indo Yoon — Software Engineer at SAP Labs Korea, author of Beginning Axum (Apress), and creator of LogXide, Ferryx, and OpenPeach.',
+    'First-hand engineering essays and open-source systems by Indo Yoon — author of Beginning Axum (Apress) and creator of LogXide, Ferryx, and OpenPeach.',
   language: 'en',
   theme: 'light', // light mineral-paper + obsidian specimen default; user toggle switches to dark
   siteUrl: 'https://devbull.xyz',

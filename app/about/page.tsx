@@ -1,5 +1,6 @@
 import Image from '@/components/Image'
 import Link from '@/components/Link'
+import { Github, Linkedin, Mail } from '@/components/social-icons/icons'
 import siteMetadata from '@/data/siteMetadata'
 import { publishedBooks } from '@/data/projectsData'
 import { genPageMetadata } from 'app/seo'
@@ -7,48 +8,11 @@ import { genPageMetadata } from 'app/seo'
 export const metadata = genPageMetadata({
   title: 'About Indo Yoon',
   description:
-    'Indo Yoon — Software Engineer at SAP Labs Korea; author of Beginning Axum (Apress); creator of LogXide, Ferryx, and OpenPeach.',
+    'Indo Yoon — Systems engineer and author of Beginning Axum (Apress); creator of LogXide, Ferryx, and OpenPeach.',
 })
 
-const experience = [
-  {
-    company: 'SAP',
-    role: 'Software Engineer',
-    period: 'Jul 2021 – Present',
-    detail: 'South Korea · Cloud infrastructure, CI/CD, Linux, Python, Rust',
-  },
-  {
-    company: 'Upennsolution',
-    role: 'Research Engineer',
-    period: 'Mar 2021 – Jul 2021',
-    detail: 'Linux, Python, backend & cloud infrastructure',
-  },
-  {
-    company: 'Mars Auto, Inc.',
-    role: 'Researcher',
-    period: 'Sep 2020 – Jan 2021',
-    detail: 'Linux, Python',
-  },
-  {
-    company: 'Hanwha Corporation',
-    role: 'Junior Software Engineer',
-    period: 'Dec 2018 – Feb 2020',
-    detail: 'SW Development for Embedded Systems',
-  },
-]
-
-const education = [
-  {
-    school: 'Seoul National University',
-    degree: 'M.Eng., Mechanical & Aerospace Engineering',
-    period: '2016 – 2018',
-  },
-  {
-    school: 'Seoul National University',
-    degree: 'B.E., Mechanical & Aerospace Engineering',
-    period: '2010 – 2016',
-  },
-]
+const iconButtonClass =
+  'inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]'
 
 export default function AboutPage() {
   return (
@@ -61,44 +25,45 @@ export default function AboutPage() {
           height={88}
           className="h-22 w-22 shrink-0 rounded-full border border-[var(--border-hairline)] object-cover"
         />
-        <div className="space-y-2">
+        <div className="space-y-3">
           <h1 className="font-display text-4xl leading-tight font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
             Indo Yoon
           </h1>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
-            Software Engineer at SAP Labs Korea and author of <em>Beginning Axum</em> (Apress).
-            Interested in cloud infrastructure, containers, and systems tooling in Rust, Python, Go,
-            and TypeScript.
+            Systems engineer and technical author of <em>Beginning Axum</em> (Apress), writing about
+            Rust, Python runtimes, CI infrastructure, and coding-agent tooling.
           </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-xs">
-            {siteMetadata.github && (
-              <Link
-                href={siteMetadata.github}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
-              >
-                GitHub
-              </Link>
-            )}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             {siteMetadata.linkedin && (
               <Link
                 href={siteMetadata.linkedin}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
+                aria-label="LinkedIn"
+                title="LinkedIn"
+                className={iconButtonClass}
               >
-                LinkedIn
+                <Linkedin className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
               </Link>
             )}
-            <Link
-              href="https://indosaram.notion.site/Indo-Yoon-9e70420f108e4b0f825b911fc6b1ad7f"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
-            >
-              CV
-            </Link>
-            <Link
-              href={`mailto:${siteMetadata.email}`}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
-            >
-              Email
-            </Link>
+            {siteMetadata.github && (
+              <Link
+                href={siteMetadata.github}
+                aria-label="GitHub"
+                title="GitHub"
+                className={iconButtonClass}
+              >
+                <Github className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+              </Link>
+            )}
+            {siteMetadata.email && (
+              <Link
+                href={`mailto:${siteMetadata.email}`}
+                aria-label="Email"
+                title="Email"
+                className={iconButtonClass}
+              >
+                <Mail className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -108,22 +73,18 @@ export default function AboutPage() {
         className="space-y-4 text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[1.0625rem]"
       >
         <h2 id="bio-heading" className="font-display text-2xl font-bold text-[var(--ink-primary)]">
-          Bio
+          What I work on
         </h2>
         <p>
-          I&apos;m a backend and infrastructure engineer working at <strong>SAP Labs Korea</strong>{' '}
-          with a focus on cloud infrastructure, containers (Kubernetes, Mesos, Docker), and polyglot
-          systems written in Python, Rust, Go, and JavaScript/TypeScript.
+          Most of my engineering work sits at the boundary between native systems code and
+          high-level developer workflows: pushing Python logging into lock-free Rust (
+          <strong>LogXide</strong>), building isolated Git-worktree workspaces for parallel coding
+          agents (<strong>Ferryx</strong>), running unmodified mobile apps in the browser without an
+          OS VM (<strong>OpenPeach</strong>), and measuring where time and money actually leak in CI
+          and LLM harnesses.
         </p>
         <p>
-          Outside day-to-day infrastructure work, I enjoy learning and sharing through technical
-          books and open source — pushing Python logging into lock-free Rust (
-          <strong>LogXide</strong>), building isolated Git-worktree workspaces for coding agents (
-          <strong>Ferryx</strong>), and running unmodified mobile apps directly in the browser
-          without an OS VM (<strong>OpenPeach</strong>).
-        </p>
-        <p>
-          New articles on <code>devbull.xyz</code> are published in English and stick to first-hand
+          Articles on <code>devbull.xyz</code> are published in English and stick to first-hand
           measurements and reproducible diffs. Older Korean notes remain accessible in the{' '}
           <Link
             href="/archive"
@@ -133,70 +94,6 @@ export default function AboutPage() {
           </Link>
           .
         </p>
-      </section>
-
-      <section aria-labelledby="experience-heading" className="space-y-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h2
-            id="experience-heading"
-            className="font-display text-2xl font-bold text-[var(--ink-primary)]"
-          >
-            Experience
-          </h2>
-          {siteMetadata.linkedin && (
-            <Link
-              href={siteMetadata.linkedin}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
-            >
-              LinkedIn profile
-            </Link>
-          )}
-        </div>
-        <ol className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
-          {experience.map((item) => (
-            <li
-              key={`${item.company}-${item.period}`}
-              className="grid gap-1 py-4 sm:grid-cols-12 sm:gap-6"
-            >
-              <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums sm:col-span-4 sm:pt-1">
-                {item.period}
-              </div>
-              <div className="space-y-1 sm:col-span-8">
-                <div className="font-display text-base font-bold text-[var(--ink-primary)]">
-                  {item.role} · {item.company}
-                </div>
-                <p className="text-sm text-[var(--ink-secondary)]">{item.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="education-heading" className="space-y-5">
-        <h2
-          id="education-heading"
-          className="font-display text-2xl font-bold text-[var(--ink-primary)]"
-        >
-          Education
-        </h2>
-        <ol className="divide-y divide-[var(--border-hairline)] border-t border-b border-[var(--border-hairline)]">
-          {education.map((ed) => (
-            <li
-              key={`${ed.school}-${ed.period}`}
-              className="grid gap-1 py-4 sm:grid-cols-12 sm:gap-6"
-            >
-              <div className="font-mono text-xs text-[var(--ink-muted)] tabular-nums sm:col-span-4 sm:pt-1">
-                {ed.period}
-              </div>
-              <div className="space-y-0.5 sm:col-span-8">
-                <div className="font-display text-base font-bold text-[var(--ink-primary)]">
-                  {ed.school}
-                </div>
-                <p className="text-sm text-[var(--ink-secondary)]">{ed.degree}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </section>
 
       <section aria-labelledby="current-heading" className="space-y-5">

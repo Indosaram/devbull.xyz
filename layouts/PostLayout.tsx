@@ -5,6 +5,7 @@ import Comments from '@/components/Comments'
 import Link from '@/components/Link'
 import Image from '@/components/Image'
 import Tag from '@/components/Tag'
+import { Github, Linkedin, Mail } from '@/components/social-icons/icons'
 import siteMetadata from '@/data/siteMetadata'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import { ChartLightboxListener } from '@/components/MediaLightbox'
@@ -125,6 +126,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               {authorDetails.map((author) => {
                 const linkedinUrl = author.linkedin || siteMetadata.linkedin
                 const githubUrl = author.github || siteMetadata.github
+                const emailAddress = author.email || siteMetadata.email
                 return (
                   <div className="space-y-3" key={author.name}>
                     <div className="flex items-center gap-3">
@@ -142,33 +144,41 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                           {author.name}
                         </div>
                         <div className="text-xs text-[var(--ink-muted)]">
-                          {author.occupation || 'Software Engineer at SAP Labs Korea'}
+                          {author.occupation || 'Systems Engineer & Technical Author'}
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1 font-mono text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
                       {linkedinUrl && (
                         <Link
                           href={linkedinUrl}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
+                          aria-label="LinkedIn"
+                          title="LinkedIn"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
                         >
-                          LinkedIn
+                          <Linkedin className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
                         </Link>
                       )}
                       {githubUrl && (
                         <Link
                           href={githubUrl}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+                          aria-label="GitHub"
+                          title="GitHub"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
                         >
-                          GitHub
+                          <Github className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
                         </Link>
                       )}
-                      <Link
-                        href="/about"
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
-                      >
-                        About
-                      </Link>
+                      {emailAddress && (
+                        <Link
+                          href={`mailto:${emailAddress}`}
+                          aria-label="Email"
+                          title="Email"
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+                        >
+                          <Mail className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+                        </Link>
+                      )}
                     </div>
                   </div>
                 )

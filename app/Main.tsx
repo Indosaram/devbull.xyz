@@ -1,5 +1,6 @@
 import Link from '@/components/Link'
 import Image from '@/components/Image'
+import { Github, Linkedin, Mail } from '@/components/social-icons/icons'
 import siteMetadata from '@/data/siteMetadata'
 import { flagshipProjects, publishedBooks } from '@/data/projectsData'
 import type { SlimPost } from '@/lib/posts'
@@ -32,14 +33,14 @@ export default function Home({ posts }: HomeProps) {
             Notes on Rust, Python runtimes, and systems engineering.
           </h1>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-            I&apos;m Indo Yoon — software engineer at SAP Labs Korea, author of{' '}
+            I&apos;m Indo Yoon — author of{' '}
             <Link
               href="https://link.springer.com/book/10.1007/979-8-8688-2631-3"
               className="font-medium text-[var(--ink-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
             >
               <em>Beginning Axum</em>
             </Link>{' '}
-            (Apress), and creator of{' '}
+            (Apress) and creator of{' '}
             <Link
               href="https://github.com/Indosaram/logxide"
               className="font-medium text-[var(--ink-primary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent-primary)] hover:decoration-[var(--accent-primary)]"
@@ -62,35 +63,37 @@ export default function Home({ posts }: HomeProps) {
             </Link>
             .
           </p>
-          <div className="flex flex-wrap items-center gap-1 pt-1 font-mono text-xs">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             {siteMetadata.linkedin && (
               <Link
                 href={siteMetadata.linkedin}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 font-semibold text-[var(--accent-primary)] underline underline-offset-4 hover:text-[var(--accent-primary-hover)]"
+                aria-label="LinkedIn"
+                title="LinkedIn"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
               >
-                LinkedIn
+                <Linkedin className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
               </Link>
             )}
             {siteMetadata.github && (
               <Link
                 href={siteMetadata.github}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
+                aria-label="GitHub"
+                title="GitHub"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
               >
-                GitHub
+                <Github className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
               </Link>
             )}
-            <Link
-              href="/about"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
-            >
-              About
-            </Link>
-            <Link
-              href={`mailto:${siteMetadata.email}`}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink-primary)]"
-            >
-              Email
-            </Link>
+            {siteMetadata.email && (
+              <Link
+                href={`mailto:${siteMetadata.email}`}
+                aria-label="Email"
+                title="Email"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-primary)]"
+              >
+                <Mail className="h-[18px] w-[18px] fill-current" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       </section>
