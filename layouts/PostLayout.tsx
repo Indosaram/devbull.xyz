@@ -96,38 +96,27 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
           )}
         </header>
 
-        {/* Body Grid: 8-col 68ch Reading Column + 4-col Metadata Rail */}
-        <div className="mt-10 grid gap-12 xl:grid-cols-12">
-          <div className="min-w-0 xl:col-span-8">
-            <div className="prose dark:prose-invert">{children}</div>
+        {/* Single-column reading flow: 68ch prose with full-width breakout for figures, charts, code, and tables */}
+        <div className="mt-10 min-w-0">
+          <div className="prose prose-article dark:prose-invert max-w-none">{children}</div>
 
-            <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 font-mono text-xs text-[var(--ink-muted)]">
-              <Link
-                href={backHref}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center font-semibold text-[var(--accent-primary)] underline underline-offset-4"
-              >
-                {backLabel}
-              </Link>
-              <Link
-                href={editUrl(filePath)}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--accent-primary)]"
-              >
-                Source on GitHub
-              </Link>
-            </div>
-
-            {siteMetadata.comments && (
-              <div
-                className="mt-8 border-t border-[var(--border-hairline)] pt-8 text-[var(--ink-secondary)]"
-                id="comment"
-              >
-                <Comments slug={slug} />
-              </div>
-            )}
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 font-mono text-xs text-[var(--ink-muted)]">
+            <Link
+              href={backHref}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center font-semibold text-[var(--accent-primary)] underline underline-offset-4"
+            >
+              {backLabel}
+            </Link>
+            <Link
+              href={editUrl(filePath)}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--accent-primary)]"
+            >
+              Source on GitHub
+            </Link>
           </div>
 
-          {/* Right Metadata & Navigation Rail */}
-          <aside className="space-y-8 xl:col-span-4">
+          {/* Footer Metadata & Adjacent Essay Ledger */}
+          <aside className="mt-8 grid gap-6 md:grid-cols-2">
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
               <div className="mb-3 font-mono text-xs font-semibold text-[var(--ink-muted)]">
                 Author
@@ -173,7 +162,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
             {(prev || next) && (
               <nav
                 aria-label="Adjacent essays"
-                className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
+                className="flex flex-col justify-center space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
               >
                 {next && next.path && (
                   <div className="space-y-1">
@@ -202,6 +191,15 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               </nav>
             )}
           </aside>
+
+          {siteMetadata.comments && (
+            <div
+              className="mt-10 border-t border-[var(--border-hairline)] pt-8 text-[var(--ink-secondary)]"
+              id="comment"
+            >
+              <Comments slug={slug} />
+            </div>
+          )}
         </div>
       </article>
     </div>

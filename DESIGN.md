@@ -11,21 +11,22 @@
 
 ### Grounding Gap Ledger
 
-| ID | Surface | Today (Before) | Ideal Target (After) | Verification Check |
-|---|---|---|---|---|
-| G1 | Global Locale & IA | `<html lang="ko">`, Korean book banner, 5 Korean posts on `/`, `codingtest (207)` clogging `/blog` | `<html lang="en">`, English flagship hero + curated English essays on `/` & `/blog`, dedicated `/ko` Korean essays & `/archive` | HTML `lang="en"`, `/feed.xml` `<language>en-US</language>`, `/ko` & `/feed-ko.xml` |
-| G2 | Bundle & Payload | `/blog` HTML = `668 KB` due to 398-post RSC client prop serialization | Curated server-sliced listing (`< 65 KB` HTML), slim KBar index | Production build output & HTML byte size inspection |
-| G3 | Visual Richness (`R_pixel`) | `40.3/100` (`flatBgRatio = 0.84`, empty void + hot-pink `#db2777` starter links) | Mineral-paper canvas (`#F8F8F6`) paired with deep obsidian (`#0F141B`) telemetry/code specimen & multi-hue copper/teal SVG benchmark bars (`R_pixel >= 78`, `rCraftComposite >= 82`) | OpenGestalt `--score` on `1440x900` & `390x844` renders |
-| G4 | Contrast & Tokens (`R_dom`) | Tailwind v4 `oklch()` grays failing AA & `parseRgba` (`contrastA11y = 3/25`) | Explicit RGB CSS custom properties in both Light & Dark (`>= 15:1` primary, `>= 6.1:1` muted, `>= 5.1:1` accent text) | OpenGestalt `--audit-dom` `lowContrastCount === 0` (`contrastA11y = 25/25`) |
-| G5 | Mobile Touch Targets | `25–31` controls `< 36px` (`Search` 24px, nav links, tags) | Every interactive button, nav item, tag filter, and toggle `>= 44x44px` hit box | OpenGestalt `--audit-dom` `smallTargetCount === 0` (`mobileErgonomics = 20/20`) |
-| G6 | Anti-Slop & Restraint | `✨ Featured` emoji, `Read more →` arrows, `"Tailwind Nextjs Theme"` footer, unconfigured newsletter form | Zero emojis, zero trailing CTA arrows, zero `border-l-4` accent stripes, authentic engineering metadata | `gestalt-rl.mjs --check-code` 0 errors/warnings + zero accent stripes |
-| G7 | Open Source Showcase | `/projects` returns `404`; LogXide, Ferryx, and books hidden | Dedicated `/projects` route + Homepage Flagship Telemetry Specimen & Open Source matrix | Live `/projects` render + `R_dom` & `R_pixel` pass |
+| ID  | Surface                     | Today (Before)                                                                                            | Ideal Target (After)                                                                                                                                                                 | Verification Check                                                                 |
+| --- | --------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| G1  | Global Locale & IA          | `<html lang="ko">`, Korean book banner, 5 Korean posts on `/`, `codingtest (207)` clogging `/blog`        | `<html lang="en">`, English flagship hero + curated English essays on `/` & `/blog`, dedicated `/ko` Korean essays & `/archive`                                                      | HTML `lang="en"`, `/feed.xml` `<language>en-US</language>`, `/ko` & `/feed-ko.xml` |
+| G2  | Bundle & Payload            | `/blog` HTML = `668 KB` due to 398-post RSC client prop serialization                                     | Curated server-sliced listing (`< 65 KB` HTML), slim KBar index                                                                                                                      | Production build output & HTML byte size inspection                                |
+| G3  | Visual Richness (`R_pixel`) | `40.3/100` (`flatBgRatio = 0.84`, empty void + hot-pink `#db2777` starter links)                          | Mineral-paper canvas (`#F8F8F6`) paired with deep obsidian (`#0F141B`) telemetry/code specimen & multi-hue copper/teal SVG benchmark bars (`R_pixel >= 78`, `rCraftComposite >= 82`) | OpenGestalt `--score` on `1440x900` & `390x844` renders                            |
+| G4  | Contrast & Tokens (`R_dom`) | Tailwind v4 `oklch()` grays failing AA & `parseRgba` (`contrastA11y = 3/25`)                              | Explicit RGB CSS custom properties in both Light & Dark (`>= 15:1` primary, `>= 6.1:1` muted, `>= 5.1:1` accent text)                                                                | OpenGestalt `--audit-dom` `lowContrastCount === 0` (`contrastA11y = 25/25`)        |
+| G5  | Mobile Touch Targets        | `25–31` controls `< 36px` (`Search` 24px, nav links, tags)                                                | Every interactive button, nav item, tag filter, and toggle `>= 44x44px` hit box                                                                                                      | OpenGestalt `--audit-dom` `smallTargetCount === 0` (`mobileErgonomics = 20/20`)    |
+| G6  | Anti-Slop & Restraint       | `✨ Featured` emoji, `Read more →` arrows, `"Tailwind Nextjs Theme"` footer, unconfigured newsletter form | Zero emojis, zero trailing CTA arrows, zero `border-l-4` accent stripes, authentic engineering metadata                                                                              | `gestalt-rl.mjs --check-code` 0 errors/warnings + zero accent stripes              |
+| G7  | Open Source Showcase        | `/projects` returns `404`; LogXide, Ferryx, and books hidden                                              | Dedicated `/projects` route + Homepage Flagship Telemetry Specimen & Open Source matrix                                                                                              | Live `/projects` render + `R_dom` & `R_pixel` pass                                 |
 
 ## 1. Color System & Material Tokens (RGB-Grounded, Light & Dark)
 
 Every surface, text role, hairline, and semantic accent uses explicit `rgb(...)` values to guarantee deterministic WCAG 2.2 AA contrast and universal CSS parser compatibility.
 
 ### Light Theme (`:root`)
+
 - `--bg-canvas`: `rgb(248, 248, 246)` (`#F8F8F6`) — Mineral archival paper canvas
 - `--bg-surface`: `rgb(255, 255, 255)` (`#FFFFFF`) — Elevated card / table / reading sheet
 - `--bg-subtle`: `rgb(238, 240, 236)` (`#EEF0EC`) — Recessed pill / control / code-inline surface
@@ -45,6 +46,7 @@ Every surface, text role, hairline, and semantic accent uses explicit `rgb(...)`
 - `--specimen-teal`: `rgb(45, 212, 191)` (`#2DD4BF`) — High-luminance Python 3.15t bar inside obsidian specimen (`10.8:1`)
 
 ### Dark Theme (`.dark`)
+
 - `--bg-canvas`: `rgb(11, 15, 20)` (`#0B0F14`)
 - `--bg-surface`: `rgb(18, 24, 33)` (`#121821`)
 - `--bg-subtle`: `rgb(27, 36, 48)` (`#1B2430`)
@@ -93,29 +95,35 @@ Every surface, text role, hairline, and semantic accent uses explicit `rgb(...)`
 - **Projects (`/projects`)**:
   `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | hero: flagship LogXide v0.4.0 & Ferryx deep-dive cards with live SVG benchmark figure | body: systems open-source matrix table + published Rust books showcase`
 - **Article (`/blog/[...slug]`)**:
-  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: left-aligned monograph header (series/lang badge, H1 max-w-4xl, summary, author + tabular date + reading time + translation toggle) | body: 12-col grid (8-col 68ch prose column / 4-col sticky TOC & metadata rail on xl+)`
+  `Layout: document-scroll | shell: centered max-w-6xl px-5 sm:px-8 | header: left-aligned monograph header (tabular date + reading time, H1 max-w-4xl, summary, empirical provenance, translation toggle) | body: single-column editorial flow (prose blocks 68ch; figures, charts, tables, code blocks, and images break out to 100% shell width up to 1088px) -> 2-col author/topics & adjacent-essay ledger -> comments`
 
 ## 5. Screen Briefs
 
 ### Screen 1 — Home (`/`)
+
 - **Primary action**: `Read Part 3: Free-Threaded Python 3.15t` (filled high-contrast primary button).
 - **Information priorities**: (1) Indo Yoon's core engineering identity + LogXide v0.4.0 `1.52M / 1.37M rec/s` benchmark specimen; (2) 3-part LogXide engineering war-story series; (3) Empirical English essays & flagship Rust open-source repositories.
 - **Left out on purpose**: `✨ Featured` emoji banner, unconfigured newsletter signup form, Korean-only posts mixed into the English landing feed, `"Tailwind Nextjs Theme"` credit, `Read more →` link repetition on every row.
 - **Required content**: Author name & role, LogXide v0.4.0 verified `3.12 / 3.15 / 3.15t` metrics & install command, links to Parts 1–3, curated English essays list, flagship open-source projects (`LogXide`, `Ferryx`, `MHC`, `KeyFerryx`) & published books.
 
 ### Screen 2 — Essays (`/blog` & `/ko`)
+
 - **Primary action**: Select an essay to read (clean full-title link with summary & topic filter).
 - **Information priorities**: (1) Curated first-hand essays in the selected language (`EN` default on `/blog`, `KO` on `/ko`); (2) Topic filter counts computed strictly over curated essays (not 207 LeetCode drills); (3) Access to legacy coding-test/reference notes via `/archive`.
 - **Left out on purpose**: 398-post RSC client JSON dump, `codingtest (207)` sidebar clutter, duplicate summary subtitles.
 
 ### Screen 3 — Projects (`/projects`)
+
 - **Primary action**: Inspect flagship repository (`github.com/Indosaram/logxide` / `pypi.org/project/logxide/`).
 - **Information priorities**: (1) Flagship systems tools (`LogXide v0.4.0`, `Ferryx`); (2) Comparative repository matrix (`Language`, `Architecture`, `Status / Stars`, `Links`); (3) Published Rust/PyO3 & Axum books.
 
 ### Screen 4 — Article (`PostLayout`)
-- **Primary action**: Read long-form technical prose & inspect empirical SVG charts / code blocks without visual distraction.
-- **Information priorities**: (1) Title, date, reading time, language switch (`EN <-> KO` when available), and series context; (2) `68ch` body prose with crisp code blocks, neutral-framed SVG charts, and `firstHand` measurement provenance note; (3) Previous/Next curated essay navigation & GitHub discussion/source links.
+
+- **Primary action**: Read long-form technical prose & inspect wide empirical SVG charts, code blocks, and images without horizontal cramping.
+- **Information priorities**: (1) Title, date, reading time, language switch (`EN <-> KO` when available), and `firstHand` measurement provenance; (2) `68ch` body prose with full-shell (`1088px`) breakout for `<figure>` charts, tables, code blocks, and images, each clickable to open `MediaLightbox`; (3) Author, topics, previous/next essay ledger, and GitHub source link below the essay.
+- **Reusable Primitive — `MediaLightbox`** (`components/MediaLightbox.tsx`): Portal dialog (`role="dialog"`, `aria-modal="true"`) shared by `Chart` (`components/charts/Chart.tsx`) and `MdxImage` (`components/MdxImage.tsx`). Uses opaque scrim (`rgba(11, 15, 20, 0.84)`, zero blur slop), `var(--bg-surface)` stage up to `min(94vw, 1400px)`, `44x44px` close button (`Esc` / backdrop dismiss), and focus restoration to trigger.
 
 ## 8. Accessibility Constraints & Accepted Debt
+
 - Target: WCAG 2.2 AA PASS across Contrast (1.4.3, 1.4.11), Focus (2.4.7, 2.4.11), Target Size (2.5.8 — 44px touch controls), Keyboard (2.1.1, 2.1.2), and 320px/390px Reflow (1.4.10) with horizontal scroll isolated strictly inside wide data tables and `720px` SVG chart viewports.
 - Accepted debt: None.

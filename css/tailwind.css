@@ -162,6 +162,25 @@
   line-height: 1.74;
 }
 
+/* Single-column article breakout: prose text aligns with header summary (48rem ≈ 72ch in Source Sans 3); figures, charts, code, tables, and images fill full container */
+.prose-article {
+  max-width: none;
+}
+
+.prose-article > :where(p, ul, ol, h1, h2, h3, h4, blockquote, hr, dl, details, .markdown-alert) {
+  max-width: 48rem;
+}
+
+.prose-article > p:has(> img:only-child) {
+  max-width: 100%;
+}
+
+.prose-article > figure,
+.prose-article > pre,
+.prose-article > div {
+  max-width: 100%;
+}
+
 .prose :where(h1, h2, h3, h4) {
   color: var(--ink-primary);
   font-family: var(--font-display);
