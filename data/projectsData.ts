@@ -80,16 +80,18 @@ export const flagshipProjects: OpenSourceProject[] = [
     ],
   },
   {
-    id: 'keyferryx',
-    name: 'KeyFerryx',
-    tagline: 'Local-first credential broker for AI agents',
+    id: 'openpeach',
+    name: 'OpenPeach',
+    tagline: 'Zero-VM mobile UI simulator in the browser & MCP',
     summary:
-      'Security boundary that lets autonomous CLI and coding agents execute authenticated API/cloud operations without ever exposing raw secret values in prompts, environment dumps, or tool logs.',
-    stack: ['Rust', 'OS Keychain', 'IPC Broker'],
-    repoUrl: 'https://github.com/Indosaram/keyferryx',
+      'MIT-licensed browser and MCP simulator that runs unmodified React Native/Expo, SwiftUI (SwiftWasm), Capacitor, and Flutter apps with zero mobile OS VM, lowering UI into a deterministic SceneTree rendered by Skia / CanvasKit.',
+    stack: ['TypeScript', 'SwiftWasm', 'Skia / CanvasKit', 'Bun', 'MCP'],
+    stars: 50,
+    repoUrl: 'https://github.com/Indosaram/openpeach',
     highlights: [
-      'Agents invoke capability handles while secrets stay sealed inside the local Rust broker',
-      'Eliminates accidental token exfiltration across multi-turn agent transcripts',
+      '34/35 (97.1%) unmodified open-source apps passing across 4 mobile frameworks with 0-line app changes',
+      '<0.5% RGBA pixel diff across 14/14 SwiftUI iOS 27.2 screens and <1.0% across 8/8 UIKit screens',
+      'Built-in MCP server for coding agents and zero-backend static preview exports (bunx @openpeach/cli)',
     ],
   },
   {

@@ -70,11 +70,12 @@ export default function AboutPage() {
           What I work on
         </h2>
         <p>
-          Most of my engineering work sits at the boundary between native Rust code and high-level
-          developer workflows: pushing Python logging and observability hot paths into lock-free
-          Rust (<strong>LogXide</strong>), building isolated Git-worktree workspaces and credential
-          brokers for parallel coding agents (<strong>Ferryx</strong>, <strong>KeyFerryx</strong>),
-          and measuring where time and money actually leak in CI and LLM harnesses.
+          Most of my engineering work sits at the boundary between native systems code and
+          high-level developer workflows: pushing Python logging and observability hot paths into
+          lock-free Rust (<strong>LogXide</strong>), building isolated Git-worktree workspaces for
+          parallel coding agents (<strong>Ferryx</strong>), running unmodified mobile apps in the
+          browser without an OS VM (<strong>OpenPeach</strong>), and measuring where time and money
+          actually leak in CI and LLM harnesses.
         </p>
         <p>
           Articles published on <code>devbull.xyz</code> are written in English and stick to
@@ -119,19 +120,38 @@ export default function AboutPage() {
 
           <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-6">
             <dt className="font-display font-bold text-[var(--ink-primary)] sm:col-span-4">
-              Ferryx &amp; KeyFerryx
+              Ferryx
             </dt>
             <dd className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:col-span-8">
               <p>
                 75-crate Rust/Tauri desktop terminal workspace (libghostty-vt + wgpu) for running
-                coding agents in isolated Git worktrees alongside a local credential broker that
-                keeps raw secrets out of agent transcripts.
+                parallel coding agents in isolated Git worktrees with persistent sessions and
+                encrypted mobile remote access.
               </p>
               <Link
                 href="/blog/ferryx-zero-cost-ci-optimization"
                 className="inline-flex min-h-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
               >
                 Read the zero-cost CI case study
+              </Link>
+            </dd>
+          </div>
+
+          <div className="grid gap-2 py-5 sm:grid-cols-12 sm:gap-6">
+            <dt className="font-display font-bold text-[var(--ink-primary)] sm:col-span-4">
+              OpenPeach
+            </dt>
+            <dd className="space-y-1.5 text-sm leading-relaxed text-[var(--ink-secondary)] sm:col-span-8">
+              <p>
+                MIT-licensed zero-VM mobile UI simulator in the browser and MCP for unmodified React
+                Native/Expo, SwiftUI (SwiftWasm), Capacitor, and Flutter apps rendered on
+                Skia/CanvasKit.
+              </p>
+              <Link
+                href="https://github.com/Indosaram/openpeach"
+                className="inline-flex min-h-[44px] items-center font-mono text-xs font-semibold text-[var(--accent-primary)] underline underline-offset-4"
+              >
+                View OpenPeach on GitHub
               </Link>
             </dd>
           </div>

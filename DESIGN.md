@@ -104,7 +104,7 @@ Every surface, text role, hairline, and semantic accent uses explicit `rgb(...)`
 ### Screen 1 — Home (`/`)
 
 - **Primary action**: Read the latest English engineering essay immediately above the fold.
-- **Information priorities**: (1) Concise author context & latest English essays in reverse-chronological order; (2) Hairline-ruled Selected Software ledger (`LogXide`, `Ferryx`, `MHC`, `KeyFerryx`); (3) Published Rust books.
+- **Information priorities**: (1) Concise author context & latest English essays in reverse-chronological order; (2) Hairline-ruled Selected Software ledger (`LogXide`, `Ferryx`, `MHC`, `OpenPeach`); (3) Published Rust books.
 - **Left out on purpose**: Fake dark terminal widgets, status-dot hero pills, eyebrow kickers above headings, card-in-card bento wrappers, 3-card feature grids, Korean posts mixed into the English feed, `"Korean"` top-nav clutter.
 
 ### Screen 2 — Essays (`/blog`)
